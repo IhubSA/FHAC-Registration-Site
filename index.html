@@ -1051,19 +1051,21 @@ footer.site a:hover{color:var(--gold)}
 <!-- ═══════════════ RESULTS ═══════════════ -->
 <div class="page" id="p-results">
   <section class="band" style="padding-bottom:clamp(24px,3vw,32px)"><div class="wrap stack g24">
-    <div class="note" style="border-left-color:var(--warn);margin-bottom:clamp(20px,3vw,28px)"><span><b style="color:var(--warn)">Preview — example data.</b> The runners, times and splits below are invented. Nothing on this page is a real result. It is here to show what the club&rsquo;s race system will do once race timing is connected.</span></div>
     <p class="eyebrow">Results</p>
-    <h1 class="d2">PUFfeR 2026</h1>
-    <p class="lead">Saturday 17 October 2026 &mdash; 171 starters, 154 finishers. Live from the first finisher; splits recorded at every checkpoint.</p>
+    <div class="row" style="justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+      <div class="stack g12" style="min-width:0">
+        <h1 class="d2" id="resTitle">Race results</h1>
+        <p class="lead" id="resLead">Loading the club&rsquo;s published results&hellip;</p>
+      </div>
+      <label class="f" id="resPickWrap" hidden style="min-width:230px">
+        <span class="hint" style="font-weight:600;color:#AEB7C6;font-size:12.5px">Race</span>
+        <select class="i" id="resRace"></select>
+      </label>
+    </div>
   </div></section>
 
-  <section class="band" style="padding-top:0"><div class="wrap stack g24">
-    <div class="grid c4">
-      <div class="tile accent"><div class="k">Winner</div><div class="v num" style="font-size:30px">06:18:44</div><div class="sub">M. Ntuli &mdash; Celtic Harriers</div></div>
-      <div class="tile"><div class="k">Finishers</div><div class="v num">154<span style="font-size:20px;color:var(--mute2)">/171</span></div><div class="sub">90% completion</div></div>
-      <div class="tile"><div class="k">Median time</div><div class="v num" style="font-size:30px">09:52:10</div><div class="sub">Across all finishers</div></div>
-      <div class="tile"><div class="k">Last finisher</div><div class="v num" style="font-size:30px">13:44:02</div><div class="sub">Inside the 14 hour cut</div></div>
-    </div>
+  <section class="band" style="padding-top:0"><div class="wrap stack g24" id="resHasData" hidden>
+    <div class="grid c4" id="resTiles"></div>
 
     <div class="toolbar">
       <label class="f" style="flex:1;min-width:0;max-width:400px" for="resSearch">
@@ -1071,7 +1073,7 @@ footer.site a:hover{color:var(--gold)}
         <input class="i" id="resSearch" placeholder="Name, race number or club">
       </label>
       <div class="row" style="gap:8px;align-items:flex-end">
-        <select class="i" id="resCat"><option value="">All categories</option><option>Senior</option><option>Master</option><option>Grand master</option><option>Veteran</option></select>
+        <select class="i" id="resCat"><option value="">All categories</option></select>
       </div>
     </div>
 
@@ -1081,27 +1083,28 @@ footer.site a:hover{color:var(--gold)}
     </table></div>
     <p class="muted" style="font-size:12.5px" id="resCount"></p>
 
-    <div class="panel pad stack g20" id="resCard">
+    <div class="panel pad stack g20" id="resCard" hidden>
       <div class="row" style="justify-content:space-between;gap:16px">
-        <div class="row" style="gap:16px;align-items:center">
-        <div class="ph avatar"><img src="images/finisher.jpg" alt="A club runner at the finish with his medal" loading="lazy"></div>
-        <div class="stack g8">
+        <div class="stack g8" style="min-width:0">
           <p class="eyebrow m">Result card</p>
-          <h3 class="d3" id="rcName">Thandi Mokoena</h3>
-          <div class="row" style="gap:7px" id="rcChips"></div>
-        </div>
+          <h3 class="d3" id="rcName"></h3>
+          <div class="row" style="gap:7px;flex-wrap:wrap" id="rcChips"></div>
         </div>
         <div style="text-align:right">
           <div class="eyebrow m">Finish time</div>
-          <div class="d2 num" style="color:var(--gold);font-size:clamp(30px,5vw,46px)" id="rcTime">09:12:38</div>
+          <div class="d2 num" style="color:var(--gold);font-size:clamp(30px,5vw,46px)" id="rcTime"></div>
         </div>
       </div>
-      <hr class="hr">
-      <p class="eyebrow m">Checkpoint splits</p>
-      <div class="tw" style="border:0;background:transparent"><table style="min-width:560px">
-        <thead><tr><th>Checkpoint</th><th>km</th><th>Elevation</th><th>Split</th><th>Elapsed</th><th style="text-align:right">Pace</th></tr></thead>
-        <tbody id="rcSplits"></tbody>
-      </table></div>
+    </div>
+  </div>
+
+  <div class="wrap" id="resEmpty" hidden>
+    <div class="panel pad" style="text-align:center;padding:clamp(28px,6vw,52px)">
+      <h3 class="d3" style="margin-bottom:10px">No results published yet</h3>
+      <p class="muted" style="margin:0 auto;max-width:48ch">
+        Results go up here as soon as the race organisers have checked them &mdash; usually within a day or two
+        of the event. Nothing has been published so far.
+      </p>
     </div>
   </div></section>
 </div>
@@ -1361,31 +1364,9 @@ var EVENTS=[
 
 var CUTOFFS=[["CP1 Smitswinkel","12 km","07:30"],["CP2 Red Hill","24 km","09:45"],["CP3 Silvermine","38 km","12:30"],["CP4 Constantia Nek","48 km","15:00"],["Maclear's Beacon","56 km","17:30"],["Finish","65 km","19:00"]];
 
-var RESULTS=[
- [1,"402","Musa Ntuli","Celtic Harriers","Senior",1,"06:18:44"],
- [2,"117","Pieter van Wyk","Atlantic Athletic","Master",1,"06:31:09"],
- [3,"288","Sipho Dlamini","Nedbank RC","Senior",2,"06:44:51"],
- [4,"063","Anja Kruger","Fish Hoek AC","Senior",1,"06:58:27"],
- [5,"341","Dave Holgate","Fish Hoek AC","Master",2,"07:02:15"],
- [6,"199","Lerato Mabaso","Bellville AC","Senior",3,"07:19:40"],
- [7,"224","Gerhard Smit","Durbanville AC","Grand master",1,"07:33:58"],
- [8,"078","Claire Oliver","Fish Hoek AC","Master",3,"07:41:12"],
- [14,"147","Thandi Mokoena","Fish Hoek AC","Master",5,"09:12:38"],
- [22,"310","Russell Mackintosh","Fish Hoek AC","Grand master",4,"09:48:33"],
- [31,"095","Bert Thompson","Fish Hoek AC","Veteran",1,"10:22:07"],
- [48,"256","Nadia Petersen","Itheko AC","Senior",9,"11:05:44"],
- [77,"188","Johan de Villiers","Fish Hoek AC","Veteran",3,"12:14:19"],
- [154,"401","Moira Oliver","Fish Hoek AC","Veteran",6,"13:44:02"]
-];
 
-var SPLITS=[
- ["CP1 Smitswinkel","12","210 m","01:24:10","01:24:10","7:01/km"],
- ["CP2 Red Hill","24","480 m","01:38:52","03:03:02","8:14/km"],
- ["CP3 Silvermine","38","620 m","01:52:30","04:55:32","8:02/km"],
- ["CP4 Constantia Nek","48","210 m","01:31:18","06:26:50","9:08/km"],
- ["Maclear's Beacon","56","1 086 m","01:48:44","08:15:34","13:36/km"],
- ["Finish — Hamilton's","65","10 m","00:57:04","09:12:38","6:20/km"]
-];
+
+
 
 
 
@@ -1489,6 +1470,11 @@ function sbGet(t){
   return fetch(SB_URL+"/rest/v1/"+t+"?select=code,name,description,price_cents&active=eq.true&order=sort_order",
     {headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}})
     .then(function(r){ if(!r.ok) throw new Error(t+" "+r.status); return r.json(); });
+}
+function sbQuery(path){
+  return fetch(SB_URL+"/rest/v1/"+path,
+    {headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}})
+    .then(function(r){ if(!r.ok) throw new Error(path+" "+r.status); return r.json(); });
 }
 function byCode(list,code){ for(var i=0;i<list.length;i++) if(list[i].code===code) return list[i]; return null; }
 function ageOn(dateStr, atYear){
@@ -1903,48 +1889,129 @@ el("entNext").addEventListener("click",function(){ if(step<6){step++;renderStep(
 el("entBack").addEventListener("click",function(){ if(step>1){step--;renderStep();} });
 renderEv(); renderEntSummary(); renderStep();
 
-/* ─── results ─── */
+/* ─── results: live from the database ─── */
+/* Published races only — unpublished ones are invisible at the database level,
+   not merely hidden here, so a draft import can never leak onto the site. */
+var resRaces = [], resRows = [];
+
 function catPill(c){
+  if(!c) return '<span class="chip mute">—</span>';
   var m={"Senior":"chip","Master":"chip gold","Grand master":"chip warn","Veteran":"chip red"};
   return '<span class="'+(m[c]||"chip")+'">'+h(c)+'</span>';
 }
+function hhmmss(n){
+  if(n==null) return "—";
+  var hh=Math.floor(n/3600), mm=Math.floor((n%3600)/60), ss=n%60;
+  return (hh<10?"0":"")+hh+":"+(mm<10?"0":"")+mm+":"+(ss<10?"0":"")+ss;
+}
+function timeOf(r){ return r.finish_time || hhmmss(r.finish_seconds); }
+
+function resShow(which){
+  el("resHasData").hidden = which!=="data";
+  el("resEmpty").hidden   = which!=="empty";
+}
+
+async function loadRaceList(){
+  var data;
+  try {
+    data = await sbQuery("races?select=id,name,event_date,distance_km,starters,notes&order=event_date.desc");
+  } catch (err) { el("resLead").textContent="Results are temporarily unavailable."; resShow("empty"); return; }
+  if(!data || !data.length){ el("resLead").textContent=""; resShow("empty"); return; }
+  resRaces = data;
+  el("resPickWrap").hidden=false;
+  el("resRace").innerHTML = resRaces.map(function(x,i){
+    return '<option value="'+i+'">'+h(x.name)+'</option>';
+  }).join("");
+  loadRace(0);
+}
+
+async function loadRace(i){
+  var race = resRaces[i]; if(!race) return;
+  el("resTitle").textContent = race.name;
+  var d = new Date(race.event_date+"T00:00:00");
+  var when = d.toLocaleDateString("en-ZA",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  el("resLead").textContent = when + (race.distance_km ? " — "+race.distance_km+" km" : "") + ". Loading finishers…";
+
+  try {
+    resRows = await sbQuery("race_results?select=*&race_id=eq."+encodeURIComponent(race.id)
+                            +"&order=position.asc.nullslast");
+  } catch (err) { resRows = []; }
+  if(!resRows.length){
+    el("resLead").textContent = when + ". No finishers have been loaded for this race yet.";
+    resShow("empty"); return;
+  }
+  resShow("data");
+
+  var note = race.notes ? " "+race.notes : "";
+  el("resLead").textContent = when
+    + (race.distance_km ? " — "+race.distance_km+" km" : "")
+    + (race.starters ? ", "+race.starters+" starters" : "")
+    + ", "+resRows.length+(resRows.length===1?" finisher.":" finishers.")+note;
+
+  var timed = resRows.filter(function(x){return x.finish_seconds!=null;})
+                     .sort(function(a,b){return a.finish_seconds-b.finish_seconds;});
+  var tiles=[];
+  if(timed.length){
+    var win=timed[0], last=timed[timed.length-1];
+    var med=timed[Math.floor(timed.length/2)];
+    tiles.push(['Winner', timeOf(win), (win.runner_name||"")+(win.club?" — "+win.club:""), true]);
+    tiles.push(['Finishers', String(resRows.length)+(race.starters?'<span style="font-size:20px;color:var(--mute2)">/'+race.starters+'</span>':''),
+                race.starters?Math.round(resRows.length/race.starters*100)+"% completion":"Across all categories", false]);
+    tiles.push(['Median time', timeOf(med), "Across all finishers", false]);
+    tiles.push(['Last finisher', timeOf(last), last.runner_name||"", false]);
+  } else {
+    tiles.push(['Finishers', String(resRows.length), "No times recorded", true]);
+  }
+  el("resTiles").innerHTML = tiles.map(function(t){
+    return '<div class="tile'+(t[3]?" accent":"")+'"><div class="k">'+h(t[0])+'</div>'
+      +'<div class="v num" style="font-size:30px">'+t[1]+'</div><div class="sub">'+h(t[2])+'</div></div>';
+  }).join("");
+
+  var cats=[]; resRows.forEach(function(x){ if(x.category && cats.indexOf(x.category)<0) cats.push(x.category); });
+  cats.sort();
+  el("resCat").innerHTML = '<option value="">All categories</option>'
+    + cats.map(function(c){return '<option>'+h(c)+'</option>';}).join("");
+  el("resCat").hidden = cats.length===0;
+
+  el("resSearch").value=""; el("resCard").hidden=true;
+  renderResults();
+}
+
 function renderResults(){
-  var q=el("resSearch").value.trim().toLowerCase();
-  var c=el("resCat").value;
-  var rows=RESULTS.filter(function(r){
-    var hit = !q || (r[2]+" "+r[1]+" "+r[3]).toLowerCase().indexOf(q)>=0;
-    return hit && (!c || r[4]===c);
+  var q=el("resSearch").value.trim().toLowerCase(), c=el("resCat").value;
+  var rows=resRows.filter(function(r){
+    var hit = !q || ((r.runner_name||"")+" "+(r.race_number||"")+" "+(r.club||"")).toLowerCase().indexOf(q)>=0;
+    return hit && (!c || r.category===c);
   });
   el("resBody").innerHTML = rows.length ? rows.map(function(r){
-    return '<tr class="clickable" data-no="'+r[1]+'"><td class="n" style="color:var(--gold);font-weight:600">'+r[0]+'</td>'
-     +'<td class="n">'+h(r[1])+'</td><td style="font-weight:600">'+h(r[2])+'</td><td class="muted">'+h(r[3])+'</td>'
-     +'<td>'+catPill(r[4])+'</td><td class="n">'+r[5]+'</td>'
-     +'<td class="n" style="text-align:right;font-weight:600">'+h(r[6])+'</td></tr>';
+    return '<tr class="clickable" data-id="'+h(r.id)+'"><td class="n" style="color:var(--gold);font-weight:600">'+(r.position==null?"—":r.position)+'</td>'
+     +'<td class="n">'+h(r.race_number||"—")+'</td><td style="font-weight:600">'+h(r.runner_name)+'</td>'
+     +'<td class="muted">'+h(r.club||"—")+'</td>'
+     +'<td>'+catPill(r.category)+'</td><td class="n">'+(r.category_position==null?"—":r.category_position)+'</td>'
+     +'<td class="n" style="text-align:right;font-weight:600">'+h(timeOf(r))+'</td></tr>';
   }).join("") : '<tr><td colspan="7" class="muted" style="text-align:center;padding:28px">No runner matches that search. Try a surname or a race number.</td></tr>';
-  el("resCount").textContent = rows.length + " of " + RESULTS.length + " finishers shown";
+  el("resCount").textContent = rows.length + " of " + resRows.length + " finishers shown";
 }
+
 el("resBody").addEventListener("click",function(e){
-  var tr=e.target.closest("tr[data-no]"); if(!tr) return;
-  var r=RESULTS.filter(function(x){return x[1]===tr.dataset.no;})[0];
-  if(!r) return;
-  el("rcName").textContent=r[2];
-  el("rcTime").textContent=r[6];
-  el("rcChips").innerHTML='<span class="chip gold">No. '+h(r[1])+'</span>'+catPill(r[4])
-    +'<span class="chip">'+h(r[3])+'</span><span class="chip good">'+r[0]+' overall</span>'
-    +'<span class="chip">'+r[5]+' in category</span>';
+  var tr=e.target.closest("tr[data-id]"); if(!tr) return;
+  var r=resRows.filter(function(x){return x.id===tr.dataset.id;})[0]; if(!r) return;
+  el("rcName").textContent=r.runner_name;
+  el("rcTime").textContent=timeOf(r);
+  var chips=[];
+  if(r.race_number) chips.push('<span class="chip gold">No. '+h(r.race_number)+'</span>');
+  if(r.category)    chips.push(catPill(r.category));
+  if(r.club)        chips.push('<span class="chip">'+h(r.club)+'</span>');
+  if(r.position!=null)          chips.push('<span class="chip good">'+r.position+' overall</span>');
+  if(r.category_position!=null) chips.push('<span class="chip">'+r.category_position+' in category</span>');
+  el("rcChips").innerHTML=chips.join("");
+  el("resCard").hidden=false;
   el("resCard").scrollIntoView({behavior:"smooth",block:"nearest"});
 });
 el("resSearch").addEventListener("input",renderResults);
 el("resCat").addEventListener("change",renderResults);
-el("rcSplits").innerHTML=SPLITS.map(function(s,i){
-  return '<tr><td style="font-weight:600">'+h(s[0])+'</td><td class="n muted">'+h(s[1])+'</td>'
-   +'<td class="n muted">'+h(s[2])+'</td><td class="n">'+h(s[3])+'</td>'
-   +'<td class="n" style="color:var(--gold)">'+h(s[4])+'</td>'
-   +'<td class="n" style="text-align:right;color:'+(i===4?"var(--warn)":"var(--mute)")+'">'+h(s[5])+'</td></tr>';
-}).join("");
-el("rcChips").innerHTML='<span class="chip gold">No. 147</span>'+catPill("Master")
- +'<span class="chip">Fish Hoek AC</span><span class="chip good">14 overall</span><span class="chip">5 in category</span>';
-renderResults();
+el("resRace").addEventListener("change",function(){ loadRace(Number(this.value)); });
+loadRaceList();
 
 /* ─── volunteer board ─── */
 el("cpBoard").innerHTML=CPS.map(function(c){
