@@ -1,3 +1,2 @@
-# Concept site for client review. Not for indexing yet.
 User-agent: *
-Disallow: /
+Allow: /

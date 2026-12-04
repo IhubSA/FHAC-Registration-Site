@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Membership admin — Fish Hoek AC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --ink:#0A0D13;--ink2:#111825;--ink3:#18202F;--ink4:#1F2939;
+  --line:#263144;--line2:#31405A;
+  --gold:#F2CE00;--chalk:#EDEFF4;--mute:#8D97AB;--mute2:#5F6B80;
+  --good:#3DD68C;--warn:#F5A524;--crit:#FF5C57;--red:#D8231E;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--chalk);
+     font:15px/1.6 "IBM Plex Sans",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,3vw,32px)}
+h1,h2,h3{font-family:"Big Shoulders Display",Arial Narrow,sans-serif;font-weight:800;
+         text-transform:uppercase;line-height:.95;margin:0}
+h1{font-size:clamp(26px,4vw,38px)}
+h2{font-size:clamp(20px,2.6vw,26px);font-weight:700}
+h3{font-size:17px;font-weight:700}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.16em;
+         text-transform:uppercase;color:var(--mute);margin:0}
+.num{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.muted{color:var(--mute)}
+button,input,select{font:inherit}
+.btn{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:7px;padding:10px 16px;
+     font-size:13.5px;font-weight:600;cursor:pointer;background:var(--gold);color:var(--ink);
+     text-decoration:none;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--chalk);box-shadow:inset 0 0 0 1px var(--line2)}
+.btn.sm{padding:7px 12px;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input.i,select.i{width:100%;background:var(--ink);border:1px solid var(--line2);border-radius:7px;
+                 padding:10px 12px;color:var(--chalk);font-size:14.5px}
+@media(max-width:700px){input.i,select.i{font-size:16px}}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:#AEB7C6}
+
+header.top{position:sticky;top:0;z-index:40;background:rgba(10,13,19,.94);
+           border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+header .in{display:flex;align-items:center;gap:16px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.brand b{font-family:"Big Shoulders Display",sans-serif;font-size:18px;text-transform:uppercase;letter-spacing:.01em}
+.brand small{display:block;font-family:"IBM Plex Mono",monospace;font-size:8.5px;letter-spacing:.18em;color:var(--mute)}
+
+.panel{background:var(--ink2);border:1px solid var(--line);border-radius:10px}
+.pad{padding:clamp(18px,2.5vw,26px)}
+.grid{display:grid;gap:14px}
+.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.c4{grid-template-columns:minmax(0,1fr)}}
+.tile{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:18px}
+.tile.accent{border-left:3px solid var(--gold)}
+.tile .k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;
+         text-transform:uppercase;color:var(--mute)}
+.tile .v{font-family:"Big Shoulders Display",sans-serif;font-weight:800;font-size:34px;line-height:1;margin-top:8px}
+.tile .s{font-size:12.5px;color:var(--mute);margin-top:5px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between;margin:26px 0 14px}
+.tools{display:flex;gap:8px;flex:1;min-width:0;max-width:560px}
+.tools input{flex:1;min-width:0}
+.tools select{flex:0 0 auto;width:auto}
+@media(max-width:700px){.toolbar>*{width:100%}.tools{max-width:none}}
+
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--ink2)}
+table{width:100%;border-collapse:collapse;min-width:900px}
+th{font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:500;letter-spacing:.13em;
+   text-transform:uppercase;color:var(--mute);text-align:left;padding:12px 14px;
+   border-bottom:1px solid var(--line);background:var(--ink3);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--ink3)}
+
+.chip{display:inline-flex;align-items:center;gap:5px;font-family:"IBM Plex Mono",monospace;
+      font-size:10.5px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;
+      padding:4px 8px;border-radius:4px;background:var(--ink4);color:#AEB7C6;white-space:nowrap}
+.chip.good{background:#3DD68C1F;color:var(--good)}
+.chip.warn{background:#F5A5241F;color:var(--warn)}
+.chip.crit{background:#FF5C571F;color:var(--crit)}
+.chip.gold{background:#F2CE0022;color:var(--gold)}
+
+.note{display:flex;gap:11px;padding:13px 15px;border-radius:9px;background:var(--ink3);
+      border-left:3px solid var(--gold);font-size:13.5px;color:#C3CAD7;margin:14px 0}
+.note.crit{border-left-color:var(--crit)}
+.note.good{border-left-color:var(--good)}
+
+/* login */
+#gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 16px}
+#gate .box{max-width:400px;width:100%}
+
+/* detail drawer */
+#drawer{position:fixed;inset:0;z-index:60;background:rgba(5,7,11,.8);display:flex;
+        justify-content:flex-end;padding:0}
+#drawer .sheet{background:var(--ink2);border-left:1px solid var(--line);width:min(520px,100%);
+               height:100%;overflow-y:auto;padding:clamp(20px,3vw,30px)}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--mute);flex:0 0 auto}
+.kv .v{text-align:right;word-break:break-word}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ LOGIN ═══════════ -->
+<div id="gate">
+  <div class="box panel pad">
+    <div style="display:flex;align-items:center;gap:11px;margin-bottom:22px">
+      <svg width="30" height="36" viewBox="0 0 30 36" aria-hidden="true">
+        <path d="M1.2 1.2h27.6v20.5c0 7.2-6.6 11.2-13.8 13.1C7.8 32.9 1.2 28.9 1.2 21.7Z" fill="#141C2B" stroke="#F2CE00" stroke-width="2"/>
+        <path d="M4.4 4.4h21.2v6.4H4.4Z" fill="#F2CE00"/><path d="M4.4 13.6h21.2v5.2H4.4Z" fill="#D8231E"/>
+        <path d="M5 26.5c3.4-4 6.2-4 9 0 2.8 4 5.6 4 9 0" fill="none" stroke="#F2CE00" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span><b style="font-family:'Big Shoulders Display',sans-serif;font-size:19px;text-transform:uppercase">Fish Hoek AC</b>
+      <small style="display:block;font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:.18em;color:var(--mute)">Membership admin</small></span>
+    </div>
+
+    <h1 style="margin-bottom:8px">Committee sign in</h1>
+    <p class="muted" style="font-size:13.5px;margin:0 0 20px">
+      This page holds members' personal details. Only committee accounts can open it.</p>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <label class="f" for="gEmail">Email<input class="i" id="gEmail" type="email" autocomplete="username"></label>
+      <label class="f" for="gPass">Password<input class="i" id="gPass" type="password" autocomplete="current-password"></label>
+      <button class="btn" id="gBtn" style="justify-content:center">Sign in</button>
+      <div class="note crit" id="gErr" hidden></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ CONSOLE ═══════════ -->
+<div id="app" hidden>
+  <header class="top"><div class="wrap in">
+    <a class="brand" href="index.html">
+      <svg width="26" height="31" viewBox="0 0 30 36" aria-hidden="true">
+        <path d="M1.2 1.2h27.6v20.5c0 7.2-6.6 11.2-13.8 13.1C7.8 32.9 1.2 28.9 1.2 21.7Z" fill="#141C2B" stroke="#F2CE00" stroke-width="2"/>
+        <path d="M4.4 4.4h21.2v6.4H4.4Z" fill="#F2CE00"/><path d="M4.4 13.6h21.2v5.2H4.4Z" fill="#D8231E"/>
+        <path d="M5 26.5c3.4-4 6.2-4 9 0 2.8 4 5.6 4 9 0" fill="none" stroke="#F2CE00" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span><b>Fish Hoek AC</b><small>Membership admin</small></span>
+    </a>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+      <span class="muted" style="font-size:12.5px" id="who"></span>
+      <button class="btn ghost sm" id="signOut">Sign out</button>
+    </div>
+  </div></header>
+
+  <main class="wrap" style="padding-block:26px 60px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <p class="eyebrow">Membership</p>
+        <h1 style="margin-top:6px">Club year <span id="yearLabel" class="num"></span></h1>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost sm" id="refresh">Refresh</button>
+        <button class="btn ghost sm" id="exportBasic">Export list</button>
+        <button class="btn ghost sm" id="exportAsa">Export for ASA</button>
+      </div>
+    </div>
+
+    <div class="grid c4" id="tiles"></div>
+
+    <div class="note" id="eftNote" hidden></div>
+
+    <div class="toolbar">
+      <div class="tools">
+        <input class="i" id="q" placeholder="Search name, email, reference or family name">
+        <select class="i" id="filter">
+          <option value="">Everyone</option>
+          <option value="eft_pending">EFT awaiting payment</option>
+          <option value="pending">Not yet active</option>
+          <option value="active">Active</option>
+          <option value="no_licence">No ASA number recorded</option>
+          <option value="card_abandoned">Card started, not finished</option>
+        </select>
+      </div>
+      <span class="muted" style="font-size:12.5px" id="count"></span>
+    </div>
+
+    <div class="tw"><table>
+      <thead><tr>
+        <th>Member</th><th>Category</th><th>Status</th><th>Payment</th>
+        <th>Amount</th><th>Reference</th><th>ASA no.</th><th>Joined</th><th></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </main>
+</div>
+
+<!-- ═══════════ DETAIL ═══════════ -->
+<div id="drawer" hidden>
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.1/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+"use strict";
+
+var SB_URL = "https://wxuekqskxolgmqadvswv.supabase.co";
+var SB_KEY = "sb_publishable_k7q5WO5_PTYE9H2wA7gG7w_5l-29SoO";
+var sb = supabase.createClient(SB_URL, SB_KEY);
+
+var el = function (id) { return document.getElementById(id); };
+var rows = [];
+
+function h(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function rands(cents) {
+  if (cents == null) return "—";
+  return "R " + (cents / 100).toLocaleString("en-ZA", { minimumFractionDigits: 0 });
+}
+function day(ts) {
+  if (!ts) return "—";
+  var d = new Date(ts);
+  return d.toLocaleDateString("en-ZA", { day: "2-digit", month: "short", year: "2-digit" });
+}
+
+/* ───────── sign in ───────── */
+
+function gateError(msg) {
+  var n = el("gErr");
+  n.textContent = msg;
+  n.hidden = false;
+}
+
+el("gBtn").addEventListener("click", signIn);
+el("gPass").addEventListener("keydown", function (e) { if (e.key === "Enter") signIn(); });
+
+async function signIn() {
+  el("gErr").hidden = true;
+  var email = el("gEmail").value.trim();
+  var pass = el("gPass").value;
+  if (!email || !pass) { gateError("Email and password, please."); return; }
+
+  var btn = el("gBtn");
+  btn.disabled = true; btn.textContent = "Signing in…";
+  var res = await sb.auth.signInWithPassword({ email: email, password: pass });
+  btn.disabled = false; btn.textContent = "Sign in";
+
+  if (res.error) {
+    // Deliberately vague: saying which half was wrong tells an attacker
+    // whether an address is a committee account.
+    gateError("That email and password don't match an account.");
+    return;
+  }
+  start();
+}
+
+el("signOut").addEventListener("click", async function () {
+  await sb.auth.signOut();
+  location.reload();
+});
+
+/* ───────── load ───────── */
+
+async function start() {
+  var sess = await sb.auth.getSession();
+  var user = sess.data.session && sess.data.session.user;
+  if (!user) return;
+
+  // RLS decides what this account can see. A signed-in person who is not on
+  // committee_members simply gets nothing back, so the check is the database's
+  // rather than this page's.
+  var me = await sb.from("committee_members").select("full_name, role").maybeSingle();
+  if (me.error || !me.data) {
+    await sb.auth.signOut();
+    gateError("That account is signed in, but it is not on the committee list. Ask for it to be added.");
+    return;
+  }
+
+  el("gate").hidden = true;
+  el("app").hidden = false;
+  el("who").textContent = (me.data.full_name || user.email) + (me.data.role ? " · " + me.data.role : "");
+  await load();
+}
+
+async function load() {
+  var r = await sb.from("admin_members").select("*").order("created_at", { ascending: false });
+  if (r.error) {
+    el("rows").innerHTML = '<tr><td colspan="9" class="muted" style="padding:26px;text-align:center">'
+      + h(r.error.message) + "</td></tr>";
+    return;
+  }
+  rows = r.data || [];
+  var years = rows.map(function (x) { return x.club_year; }).filter(Boolean).sort();
+  el("yearLabel").textContent = years.length ? years[years.length - 1] : "—";
+  renderTiles();
+  render();
+}
+
+el("refresh").addEventListener("click", load);
+
+/* ───────── summary ───────── */
+
+function renderTiles() {
+  var active = rows.filter(function (x) { return x.member_status === "active"; });
+  var eft = rows.filter(function (x) { return x.payment_method === "eft" && x.payment_status === "pending"; });
+  var owed = eft.reduce(function (t, x) { return t + (x.amount_cents || 0); }, 0);
+  var collected = rows.filter(function (x) { return x.payment_status === "paid"; })
+                      .reduce(function (t, x) { return t + (x.amount_cents || 0); }, 0);
+  var noLicence = active.filter(function (x) { return !x.asa_licence_number; });
+
+  el("tiles").innerHTML =
+    tile("Active members", active.length, rows.length + " records in total", true) +
+    tile("Collected", rands(collected), "Card and confirmed EFT") +
+    tile("EFT awaiting payment", eft.length, owed ? rands(owed) + " outstanding" : "Nothing outstanding",
+         false, eft.length ? "warn" : "") +
+    tile("No ASA number yet", noLicence.length, "Active members who have not given one",
+         false, noLicence.length ? "warn" : "");
+
+  var note = el("eftNote");
+  if (eft.length) {
+    note.hidden = false;
+    note.className = "note";
+    note.innerHTML = "<span><b style='color:var(--gold)'>" + eft.length + " member"
+      + (eft.length === 1 ? "" : "s") + " waiting on an EFT.</b> Check the club account for the reference, "
+      + "then mark it received here — that activates them and sends the welcome email. "
+      + "Nothing happens automatically for EFT.</span>";
+  } else {
+    note.hidden = true;
+  }
+}
+
+function tile(k, v, s, accent, tone) {
+  return '<div class="tile' + (accent ? " accent" : "") + '"><div class="k">' + h(k) + '</div>'
+    + '<div class="v num"' + (tone ? ' style="color:var(--' + tone + ')"' : "") + '>' + h(v) + '</div>'
+    + '<div class="s">' + h(s) + "</div></div>";
+}
+
+/* ───────── table ───────── */
+
+function statusChip(x) {
+  if (x.member_status === "active") return '<span class="chip good">Active</span>';
+  if (x.member_status === "cancelled") return '<span class="chip">Cancelled</span>';
+  if (x.member_status === "lapsed") return '<span class="chip">Lapsed</span>';
+  return '<span class="chip warn">Pending</span>';
+}
+function payChip(x) {
+  if (!x.payment_id) return '<span class="chip good">Nothing to pay</span>';
+  if (x.payment_status === "paid") {
+    return '<span class="chip good">Paid ' + (x.payment_method === "eft" ? "EFT" : "card") + "</span>";
+  }
+  if (x.payment_method === "eft") return '<span class="chip warn">EFT awaited</span>';
+  if (x.payment_status === "failed") return '<span class="chip crit">Failed</span>';
+  return '<span class="chip">Card unfinished</span>';
+}
+
+function matches(x) {
+  var q = el("q").value.trim().toLowerCase();
+  var f = el("filter").value;
+  if (q) {
+    var hay = [x.first_name, x.last_name, x.family_name, x.email, x.member_email, x.reference,
+               x.asa_licence_number].join(" ").toLowerCase();
+    if (hay.indexOf(q) < 0) return false;
+  }
+  if (f === "eft_pending") return x.payment_method === "eft" && x.payment_status === "pending";
+  if (f === "pending") return x.member_status === "pending";
+  if (f === "active") return x.member_status === "active";
+  if (f === "no_licence") return x.member_status === "active" && !x.asa_licence_number;
+  if (f === "card_abandoned") return x.payment_method === "card" && x.payment_status === "pending";
+  return true;
+}
+
+function render() {
+  var list = rows.filter(matches);
+  el("count").textContent = list.length + " of " + rows.length + " shown";
+
+  if (!list.length) {
+    el("rows").innerHTML = '<tr><td colspan="9" class="muted" style="padding:28px;text-align:center">'
+      + "Nothing matches that.</td></tr>";
+    return;
+  }
+
+  el("rows").innerHTML = list.map(function (x) {
+    var canConfirm = x.payment_id && x.payment_status === "pending" && x.payment_method === "eft";
+    return "<tr>"
+      + '<td><div style="font-weight:600">' + h(x.first_name + " " + x.last_name) + "</div>"
+      +   '<div class="muted" style="font-size:12.5px">' + h(x.member_email || x.email)
+      +   (x.family_name ? ' · <span class="chip" style="font-size:9.5px">' + h(x.family_name) + "</span>" : "")
+      +   "</div></td>"
+      + "<td>" + h(x.category_name || "—") + "</td>"
+      + "<td>" + statusChip(x) + "</td>"
+      + "<td>" + payChip(x) + "</td>"
+      + '<td class="num">' + rands(x.amount_cents) + "</td>"
+      + '<td class="num" style="color:var(--gold)">' + h(x.reference || "—") + "</td>"
+      + '<td class="num">' + (x.asa_licence_number ? h(x.asa_licence_number)
+          : '<span class="muted">—</span>') + "</td>"
+      + '<td class="num muted">' + day(x.created_at) + "</td>"
+      + '<td style="text-align:right;white-space:nowrap">'
+      +   (canConfirm ? '<button class="btn sm" data-confirm="' + h(x.payment_id) + '">Mark received</button> ' : "")
+      +   '<button class="btn ghost sm" data-open="' + h(x.id) + '">Open</button>'
+      + "</td></tr>";
+  }).join("");
+}
+
+el("q").addEventListener("input", render);
+el("filter").addEventListener("change", render);
+
+/* ───────── actions ───────── */
+
+document.addEventListener("click", async function (e) {
+  var conf = e.target.closest("[data-confirm]");
+  if (conf) return confirmPayment(conf);
+  var open = e.target.closest("[data-open]");
+  if (open) return openMember(open.getAttribute("data-open"));
+});
+
+async function confirmPayment(btn) {
+  var id = btn.getAttribute("data-confirm");
+  var row = rows.filter(function (x) { return x.payment_id === id; })[0];
+  if (!row) return;
+  if (!window.confirm("Mark " + row.first_name + " " + row.last_name + "'s "
+      + rands(row.amount_cents) + " EFT as received?\n\nReference " + (row.reference || "—")
+      + "\n\nThis activates them and sends the welcome email.")) return;
+
+  btn.disabled = true; btn.textContent = "Confirming…";
+  var sess = await sb.auth.getSession();
+  var token = sess.data.session && sess.data.session.access_token;
+
+  try {
+    var r = await fetch(SB_URL + "/functions/v1/confirm-payment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ paymentId: id })
+    });
+    var j = await r.json();
+    if (!r.ok) { alert(j.error || "That didn't work."); btn.disabled = false; btn.textContent = "Mark received"; return; }
+    await load();
+  } catch (err) {
+    alert("Couldn't reach the server. Try again.");
+    btn.disabled = false; btn.textContent = "Mark received";
+  }
+}
+
+function openMember(id) {
+  var x = rows.filter(function (r) { return r.id === id; })[0];
+  if (!x) return;
+  el("sheet").innerHTML =
+    '<div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:18px">'
+    + "<div><p class='eyebrow'>Member</p><h2 style='margin-top:6px'>" + h(x.first_name + " " + x.last_name) + "</h2></div>"
+    + '<button class="btn ghost sm" id="closeSheet">Close</button></div>'
+    + '<div class="panel pad" style="margin-bottom:16px">'
+    + kv("Status", statusChip(x), true)
+    + kv("Category", h(x.category_name))
+    + kv("Club year", h(x.club_year))
+    + kv("Family name", h(x.family_name || "—"))
+    + kv("Email", h(x.email))
+    + (x.member_email ? kv("Member's own email", h(x.member_email)) : "")
+    + kv("Mobile", h(x.mobile))
+    + kv("Date of birth", h(x.date_of_birth))
+    + kv("Gender", h(x.gender === "undisclosed" ? "Prefer not to say" : (x.gender || "—")))
+    + kv(x.id_type === "passport" ? "Passport" : "SA ID",
+        '<span class="num">' + h(x.id_number_masked || "—") + "</span>"
+        + (x.passport_country ? " · " + h(x.passport_country) : ""), true)
+    + kv("Emergency contact", h((x.emergency_contact_name || "—") + " · " + (x.emergency_contact_number || "")))
+    + kv("Extras", h(x.add_ons || "—"))
+    + kv("Newsletter", x.consent_marketing ? "Yes" : "No")
+    + "</div>"
+    + '<div class="panel pad" style="margin-bottom:16px">'
+    + kv("Payment", payChip(x), true)
+    + kv("Amount", '<span class="num">' + rands(x.amount_cents) + "</span>", true)
+    + kv("Reference", '<span class="num" style="color:var(--gold)">' + h(x.reference || "—") + "</span>", true)
+    + kv("Paid", day(x.paid_at))
+    + "</div>"
+    + '<div class="panel pad">'
+    + "<h3 style='margin-bottom:10px'>ASA licence number</h3>"
+    + "<p class='muted' style='font-size:13px;margin:0 0 12px'>Record it once they have collected it, so the "
+    + "outstanding list stays meaningful.</p>"
+    + '<div style="display:flex;gap:8px">'
+    + '<input class="i num" id="asaIn" placeholder="e.g. 24 118 907" value="' + h(x.asa_licence_number || "") + '">'
+    + '<button class="btn" id="asaSave">Save</button></div>'
+    + '<div class="note good" id="asaOk" hidden><span>Saved.</span></div>'
+    + "</div>"
+    + "<p class='muted' style='font-size:12px;margin-top:18px'>The ID number is shown masked. The full number is "
+    + "in the database and deliberately not displayed here.</p>";
+
+  el("drawer").hidden = false;
+  document.body.style.overflow = "hidden";
+  el("closeSheet").addEventListener("click", closeDrawer);
+  el("asaSave").addEventListener("click", async function () {
+    var v = el("asaIn").value.trim();
+    var up = await sb.from("members").update({
+      asa_licence_number: v || null,
+      asa_recorded_at: v ? new Date().toISOString() : null
+    }).eq("id", x.id);
+    if (up.error) { alert(up.error.message); return; }
+    el("asaOk").hidden = false;
+    await load();
+  });
+}
+
+function kv(k, v, raw) {
+  return '<div class="kv"><span class="k">' + h(k) + '</span><span class="v">'
+    + (raw ? v : h(v)) + "</span></div>";
+}
+
+function closeDrawer() {
+  el("drawer").hidden = true;
+  document.body.style.overflow = "";
+}
+el("drawer").addEventListener("click", function (e) { if (e.target === el("drawer")) closeDrawer(); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
+
+/* ───────── export ───────── */
+
+function csv(cols, data, name) {
+  var lines = [cols.map(function (c) { return c[0]; }).join(",")];
+  data.forEach(function (x) {
+    lines.push(cols.map(function (c) {
+      var v = c[1](x);
+      v = v == null ? "" : String(v);
+      return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    }).join(","));
+  });
+  var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+el("exportBasic").addEventListener("click", function () {
+  // No ID numbers here. A routine export should not produce a spreadsheet of
+  // identity documents that then lives in somebody's email.
+  csv([
+    ["First name", function (x) { return x.first_name; }],
+    ["Surname", function (x) { return x.last_name; }],
+    ["Family name", function (x) { return x.family_name; }],
+    ["Category", function (x) { return x.category_name; }],
+    ["Status", function (x) { return x.member_status; }],
+    ["Email", function (x) { return x.member_email || x.email; }],
+    ["Mobile", function (x) { return x.mobile; }],
+    ["Club year", function (x) { return x.club_year; }],
+    ["Paid", function (x) { return x.payment_status === "paid" ? "yes" : "no"; }],
+    ["Amount", function (x) { return x.amount_cents ? (x.amount_cents / 100).toFixed(2) : ""; }],
+    ["Reference", function (x) { return x.reference; }],
+    ["ASA number", function (x) { return x.asa_licence_number; }]
+  ], rows.filter(matches), "fhac-members.csv");
+});
+
+el("exportAsa").addEventListener("click", function () {
+  if (!window.confirm(
+      "This export includes dates of birth and gender for ASA registration.\n\n"
+      + "It still leaves out ID numbers. Send it only to ASA or WPA, and delete your copy afterwards.\n\nContinue?")) return;
+  csv([
+    ["First name", function (x) { return x.first_name; }],
+    ["Surname", function (x) { return x.last_name; }],
+    ["Date of birth", function (x) { return x.date_of_birth; }],
+    ["Gender", function (x) { return x.gender; }],
+    ["Email", function (x) { return x.member_email || x.email; }],
+    ["Mobile", function (x) { return x.mobile; }],
+    ["ASA number", function (x) { return x.asa_licence_number; }]
+  ], rows.filter(matches).filter(function (x) { return x.member_status === "active"; }), "fhac-asa.csv");
+});
+
+/* ───────── boot ───────── */
+sb.auth.getSession().then(function (s) { if (s.data.session) start(); });
+
+})();
+</script>
+</body>
+</html>

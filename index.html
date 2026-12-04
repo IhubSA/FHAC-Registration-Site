@@ -319,11 +319,6 @@ footer.site a:hover{color:var(--gold)}
 
 </head>
 <body>
-<div class="ribbon"><div class="wrap">
-  <span class="dot" style="color:var(--gold)"></span>
-  <b>CONCEPT PROTOTYPE</b>
-  <span>Fish Hoek Athletic Club &mdash; proposed site &amp; race entry platform. Content drawn from the live club site; figures are illustrative.</span>
-</div></div>
 
 <header class="top"><div class="wrap topin">
   <a class="brand" href="#" data-go="home" aria-label="Fish Hoek Athletic Club home">
@@ -674,12 +669,14 @@ footer.site a:hover{color:var(--gold)}
               <span style="font-size:12.5px;font-weight:600;color:#AEB7C6">Will you run official races?</span>
               <div class="stack g12" id="qRace">
                 <label class="opt sel" data-race="yes"><input type="radio" name="race" checked>
-                  <span style="flex:1"><span class="ot">Yes</span><span class="os">Road, trail, track or
-                  cross-country. You&rsquo;ll need an ASA licence &mdash; we add it automatically.</span></span></label>
+                  <span style="flex:1"><span class="ot">Yes &mdash; road, trail, track or cross-country</span>
+                  <span class="os">Official races need an ASA licence. We add the fee below and show you how to
+                  register.</span></span></label>
                 <label class="opt" data-race="no"><input type="radio" name="race">
-                  <span style="flex:1"><span class="ot">No, I&rsquo;m here for the club</span><span class="os">Time
-                  trials, social runs, supporting. No licence needed.</span></span></label>
+                  <span style="flex:1"><span class="ot">No &mdash; time trials and club runs only</span>
+                  <span class="os">No licence needed. You can add one later if you change your mind.</span></span></label>
               </div>
+              <div id="licenceNote"></div>
             </div>
 
             <div class="stack g10" id="qStudyWrap" hidden>
@@ -700,19 +697,59 @@ footer.site a:hover{color:var(--gold)}
           <div class="stack g20">
             <h3 class="d4">Your details</h3>
             <div class="grid c2" style="gap:14px">
-              <label class="f" for="jFirst">First name<input class="i" id="jFirst" autocomplete="given-name"></label>
-              <label class="f" for="jLast">Surname<input class="i" id="jLast" autocomplete="family-name"></label>
-              <label class="f" for="jEmail">Email <span class="hint">Where your confirmation goes</span>
+              <label class="f" for="jFirst">First name *<input class="i" id="jFirst" autocomplete="given-name"></label>
+              <label class="f" for="jLast">Surname *<input class="i" id="jLast" autocomplete="family-name"></label>
+              <label class="f" for="jEmail">Email *<span class="hint">Where the confirmation goes</span>
                 <input class="i" id="jEmail" type="email" autocomplete="email"></label>
-              <label class="f" for="jCell">Mobile<input class="i" id="jCell" autocomplete="tel"></label>
-              <label class="f" for="jEmg">Emergency contact <span class="hint">Who we call at a race</span>
+              <label class="f" for="jCell">Mobile *<span class="hint">e.g. 071 234 5678</span>
+                <input class="i" id="jCell" autocomplete="tel" placeholder="071 234 5678"></label>
+            </div>
+
+            <label class="f" for="jGender">Gender *
+              <span class="hint">ASA run results in male and female categories</span>
+              <select class="i" id="jGender">
+                <option value="">Choose&hellip;</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="undisclosed">Prefer not to say</option>
+              </select>
+            </label>
+
+            <div class="stack g12">
+              <span style="font-size:12.5px;font-weight:600;color:#AEB7C6">Identification *</span>
+              <div class="row" style="gap:8px" id="idTypeRow">
+                <button type="button" class="btn btn-gold btn-sm" data-idtype="sa_id">South African ID</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-idtype="passport">Passport</button>
+              </div>
+              <div class="grid c2" style="gap:14px">
+                <label class="f" for="jIdNum" id="lblIdNum">ID number
+                  <span class="hint" id="idHint">13 digits. We check it against your date of birth.</span>
+                  <input class="i num" id="jIdNum" inputmode="numeric" maxlength="20"></label>
+                <label class="f" for="jPassCountry" id="lblPassCountry" hidden>Country of issue
+                  <input class="i" id="jPassCountry" placeholder="e.g. Zimbabwe"></label>
+              </div>
+              <div id="idCheck"></div>
+            </div>
+
+            <label class="f" for="jFamilyName" id="lblFamilyName" hidden>Family name
+              <span class="hint">So the club can group a household together and match one payment to everyone</span>
+              <input class="i" id="jFamilyName" placeholder="e.g. the Mokoena family"></label>
+
+            <label class="f" for="jMemberEmail">Member&rsquo;s own email
+              <span class="hint">Only if different from above &mdash; e.g. you&rsquo;re entering for a family member</span>
+              <input class="i" id="jMemberEmail" type="email"></label>
+
+            <div class="grid c2" style="gap:14px">
+              <label class="f" for="jEmg">In case of emergency *<span class="hint">Name, and relationship if you like</span>
                 <input class="i" id="jEmg" placeholder="Name"></label>
-              <label class="f" for="jEmgNum">Their number<input class="i" id="jEmgNum" placeholder="082 000 0000"></label>
+              <label class="f" for="jEmgNum">Their number *<input class="i" id="jEmgNum" placeholder="082 000 0000"></label>
             </div>
             <div class="stack g12">
               <label class="opt" id="optConsent"><input type="checkbox" id="cbConsent">
-                <span style="flex:1"><span class="ot">I agree to the club holding my details</span><span class="os">Used
-                to run your membership and ASA licence, and to contact you about club running. Required.</span></span></label>
+                <span style="flex:1"><span class="ot">I agree to the club holding my details</span><span class="os">Including
+                my ID number, which ASA require to issue a licence. Required.</span></span></label>
+              <button type="button" class="btn btn-ghost btn-sm" id="popiaOpen" style="align-self:flex-start">
+                Read how your details are used</button>
               <label class="opt" id="optMarketing"><input type="checkbox" id="cbMarketing">
                 <span style="flex:1"><span class="ot">Send me club news and event notices</span><span class="os">Optional.
                 You can stop any time.</span></span></label>
@@ -1016,6 +1053,7 @@ footer.site a:hover{color:var(--gold)}
 <!-- ═══════════════ RESULTS ═══════════════ -->
 <div class="page" id="p-results">
   <section class="band" style="padding-bottom:clamp(24px,3vw,32px)"><div class="wrap stack g24">
+    <div class="note" style="border-left-color:var(--warn);margin-bottom:clamp(20px,3vw,28px)"><span><b style="color:var(--warn)">Preview — example data.</b> The runners, times and splits below are invented. Nothing on this page is a real result. It is here to show what the club&rsquo;s race system will do once race timing is connected.</span></div>
     <p class="eyebrow">Results</p>
     <h1 class="d2">PUFfeR 2026</h1>
     <p class="lead">Saturday 17 October 2026 &mdash; 171 starters, 154 finishers. Live from the first finisher; splits recorded at every checkpoint.</p>
@@ -1073,6 +1111,7 @@ footer.site a:hover{color:var(--gold)}
 <!-- ═══════════════ VOLUNTEER ═══════════════ -->
 <div class="page" id="p-volunteer">
   <section class="band" style="padding-bottom:clamp(24px,3vw,32px)"><div class="wrap stack g24">
+    <div class="note" style="border-left-color:var(--warn);margin-bottom:clamp(20px,3vw,28px)"><span><b style="color:var(--warn)">Preview — example data.</b> The checkpoints, counts and names below are invented. Nothing on this page is a real volunteer booking. It is here to show what the club&rsquo;s race system will do once race entries open.</span></div>
     <p class="eyebrow">Volunteers &amp; substitutions</p>
     <h1 class="d2">Nobody finishes<br>without a checkpoint</h1>
     <p class="lead">Every PUFfeR entrant brings one volunteer. This board shows where they're needed, who has accepted, and which slots are still open.</p>
@@ -1111,6 +1150,7 @@ footer.site a:hover{color:var(--gold)}
 <!-- ═══════════════ ADMIN ═══════════════ -->
 <div class="page" id="p-admin">
   <section class="band" style="padding-bottom:clamp(24px,3vw,32px)"><div class="wrap">
+    <div class="note" style="border-left-color:var(--warn);margin-bottom:clamp(20px,3vw,28px)"><span><b style="color:var(--warn)">Preview — example data.</b> The entries, money and entrants below are invented. Nothing on this page is a real entry or payment. It is here to show what the club&rsquo;s race system will do once race entries open.</span></div>
     <div class="row" style="justify-content:space-between;gap:16px;align-items:flex-end">
       <div class="stack g12">
         <p class="eyebrow">Organiser console</p>
@@ -1240,6 +1280,96 @@ footer.site a:hover{color:var(--gold)}
 
 </main>
 
+
+<!-- ═══════════════ POPIA NOTICE ═══════════════ -->
+<div id="popiaBack" hidden style="position:fixed;inset:0;z-index:90;background:rgba(5,7,11,.8);
+     backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;
+     padding:clamp(16px,4vw,48px) 16px;overflow-y:auto">
+  <div class="panel pad stack g20" style="max-width:720px;width:100%;background:var(--ink2)">
+    <div class="row" style="justify-content:space-between;gap:16px;align-items:flex-start">
+      <div class="stack g8">
+        <p class="eyebrow">Protection of Personal Information Act</p>
+        <h2 class="d3">How the club uses your details</h2>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="popiaClose" aria-label="Close">Close</button>
+    </div>
+
+    <p class="muted" style="font-size:13.5px">Last updated 4 December 2026. This is the notice required by
+    section 18 of POPIA.</p>
+
+    <div class="stack g16" style="font-size:14.5px;color:#C3CAD7;line-height:1.65">
+      <div>
+        <h3 class="d4" style="font-size:17px;margin-bottom:6px">Who holds your information</h3>
+        <p>Fish Hoek Athletic Club, Fish Hoek Sports Fields, Nelson Road, Fish Hoek, Western Cape. The club is the
+        responsible party. Questions, corrections and deletion requests go to the Membership Secretary at
+        <a href="mailto:membership@fishhoekac.com" style="color:var(--gold)">membership@fishhoekac.com</a>.</p>
+      </div>
+
+      <div>
+        <h3 class="d4" style="font-size:17px;margin-bottom:6px">What is collected, and why</h3>
+        <div class="tw" style="border:1px solid var(--line1)"><table style="min-width:420px">
+          <thead><tr><th>Information</th><th>Why the club needs it</th></tr></thead>
+          <tbody>
+            <tr><td>Name, family name</td><td>To identify you, and to group a household on one membership</td></tr>
+            <tr><td>Email and mobile</td><td>To confirm your membership and tell you about club running</td></tr>
+            <tr><td>Date of birth</td><td>Sets your membership category and your ASA age group</td></tr>
+            <tr><td>Gender</td><td>ASA record results in male and female categories</td></tr>
+            <tr><td><b style="color:var(--chalk)">ID or passport number</b></td><td>Athletics South Africa require it to issue a running licence. The club cannot register you without it</td></tr>
+            <tr><td>Emergency contact</td><td>So someone can be reached if you are hurt at a race or training</td></tr>
+          </tbody>
+        </table></div>
+        <p style="margin-top:10px">Every field marked with an asterisk is required. Without them the club cannot
+        process your membership or register you with ASA. The optional newsletter box is genuinely optional and
+        refusing it changes nothing about your membership.</p>
+      </div>
+
+      <div>
+        <h3 class="d4" style="font-size:17px;margin-bottom:6px">Who else sees it</h3>
+        <p><b style="color:var(--chalk)">Athletics South Africa and Western Province Athletics</b> receive the
+        details needed to issue your licence. <b style="color:var(--chalk)">Yoco</b>, a South African payment
+        provider, handles card payments &mdash; the club never sees or stores your card details.
+        <b style="color:var(--chalk)">Resend</b> delivers the club&rsquo;s emails.
+        <b style="color:var(--chalk)">Supabase</b> hosts the membership database.</p>
+        <p style="margin-top:8px">Your details are never sold, and never shared with anyone else without asking
+        you first.</p>
+      </div>
+
+      <div>
+        <h3 class="d4" style="font-size:17px;margin-bottom:6px">Where it is stored</h3>
+        <p>On servers in Ireland, within the European Union. That is a cross-border transfer, and the EU has data
+        protection law giving your information at least the protection POPIA requires.</p>
+      </div>
+
+      <div>
+        <h3 class="d4" style="font-size:17px;margin-bottom:6px">How your ID number is handled</h3>
+        <p>It is the most sensitive thing on this form, so it is treated differently. It is never visible to the
+        public website. Committee members see only its last four digits in the membership list. It is left out of
+        routine exports. And it is kept only while you are a member, plus the period the club must keep records.</p>
+      </div>
+
+      <div>
+        <h3 class="d4" style="font-size:17px;margin-bottom:6px">How long it is kept</h3>
+        <p>For as long as you are a member, and for three club years after your membership lapses, so the club can
+        re-register you without starting over and can answer questions about past seasons. After that it is
+        deleted.</p>
+      </div>
+
+      <div>
+        <h3 class="d4" style="font-size:17px;margin-bottom:6px">Your rights</h3>
+        <p>You may ask what the club holds about you, have anything wrong corrected, object to how it is used, and
+        ask for it to be deleted where the club is not required to keep it. Email the Membership Secretary. If you
+        are not satisfied you may complain to the Information Regulator of South Africa.</p>
+      </div>
+    </div>
+
+    <hr class="hr">
+    <div class="row" style="justify-content:flex-end;gap:10px">
+      <button type="button" class="btn btn-ghost btn-sm" id="popiaDismiss">Close</button>
+      <button type="button" class="btn btn-gold" id="popiaAgree">I understand &mdash; tick the box</button>
+    </div>
+  </div>
+</div>
+
 <footer class="site"><div class="wrap">
   <div class="grid c4" style="gap:32px">
     <div class="fcol" style="grid-column:span 1">
@@ -1268,7 +1398,7 @@ footer.site a:hover{color:var(--gold)}
   </div>
   <div class="fbot">
     <span>&copy; 2026 Fish Hoek Athletic Club &middot; Affiliated to Western Province Athletics</span>
-    <span>Photographs supplied by the club &middot; Concept prototype by iHubSA &mdash; not the live club site</span>
+    <span>Photographs supplied by the club &middot; Site by iHubSA</span>
   </div>
 </div></footer>
 
@@ -1455,7 +1585,7 @@ var JUNIOR_LICENCE_FROM_YEAR=2008;
 
 var CATS=[], ADDONS=[];
 var jStep=1;
-var ans={dob:"",who:"self",race:"yes",student:false,kit:false,method:"card"};
+var ans={dob:"",who:"self",race:"yes",student:false,kit:false,method:"card",idType:"sa_id"};
 
 function sbGet(t){
   return fetch(SB_URL+"/rest/v1/"+t+"?select=code,name,description,price_cents&active=eq.true&order=sort_order",
@@ -1532,12 +1662,47 @@ function renderVerdict(){
   el("qStudyWrap").hidden = !(ans.who==="self" && age!==null && age>=20 && age<70);
   el("qRaceWrap").hidden  = (ans.who==="family");
   el("familyNote").hidden = (ans.who!=="family");
+  var fam=el("lblFamilyName"); if(fam) fam.hidden = (ans.who!=="family");
+
+  renderLicenceNote();
 
   var r=lineRows();
   if(!r.cat){ box.innerHTML='<span>Loading the current fees…</span>'; return; }
   box.innerHTML='<span><b style="color:var(--gold)">You’re on '+h(r.cat.name)+'</b> — '+h(r.why)
     +' '+(r.cat.price_cents?rands(r.cat.price_cents/100):"No membership fee")
     +(wantsLicence()?', plus the '+h(licenceAddOn()?licenceAddOn().name:"ASA licence")+'.':'.')+'</span>';
+}
+
+/* The licence fee is the charge people feel ambushed by later: they pay it
+   here, then find they still have to go and register themselves. Say so
+   before they pay, not after. */
+function renderLicenceNote(){
+  var box=el("licenceNote");
+  if(!box) return;
+  if(el("qRaceWrap").hidden || !ans.dob || !CATS.length){ box.innerHTML=""; return; }
+
+  if(ans.race==="no"){
+    box.innerHTML='<div class="note"><span>That keeps you off official start lists. Wednesday time trials, '
+      +'Saturday long runs and everything else at the club are unaffected \u2014 and you can add a licence '
+      +'later through the membership secretary.</span></div>';
+    return;
+  }
+  if(!wantsLicence()){ box.innerHTML=""; return; }
+
+  var l=licenceAddOn();
+  if(!l){ box.innerHTML=""; return; }
+
+  box.innerHTML='<div class="note"><span>'
+    +'<b style="color:var(--gold)">About the '+rands(l.price_cents/100)+' ASA licence</b><br>'
+    +'That is the <b style="color:var(--chalk)">fee</b>, not the number itself. Athletics South Africa issues the '
+    +'licence, not the club, so you register on their site yourself \u2014 about ten minutes, and we show you '
+    +'exactly how the moment you have paid. '
+    +(l.code==="asa_junior"
+        ? 'You are on the junior rate because of your date of birth, and a birth certificate is needed as well. '
+        : '')
+    +'You then collect the number at the clubhouse on a Wednesday evening, bringing the signed form ASA give you. '
+    +'Without a licence you cannot enter official road, trail, track or cross-country races.'
+    +'</span></div>';
 }
 
 function renderJoinStep(){
@@ -1588,6 +1753,82 @@ el("cbKit").addEventListener("change",function(){
 el("cbConsent").addEventListener("change",function(){ el("optConsent").classList.toggle("sel",this.checked); });
 el("cbMarketing").addEventListener("change",function(){ el("optMarketing").classList.toggle("sel",this.checked); });
 
+/* Same checksum the server runs, so a mistyped ID is caught while the member
+   is still looking at the field rather than after they have paid. */
+function luhnOk(id){
+  var sum=0, alt=false;
+  for(var i=id.length-1;i>=0;i--){
+    var n=Number(id[i]);
+    if(alt){ n*=2; if(n>9) n-=9; }
+    sum+=n; alt=!alt;
+  }
+  return sum%10===0;
+}
+function checkIdField(){
+  var box=el("idCheck"), raw=el("jIdNum").value.replace(/\s/g,"");
+  if(!raw){ box.innerHTML=""; return; }
+  if(ans.idType==="passport"){
+    box.innerHTML = raw.length>=5 ? "" :
+      '<div class="note red"><span>That looks short for a passport number.</span></div>';
+    return;
+  }
+  if(!/^\d{13}$/.test(raw)){
+    box.innerHTML='<div class="note"><span>A South African ID number is 13 digits \u2014 '+raw.length+' so far.</span></div>';
+    return;
+  }
+  if(!luhnOk(raw)){
+    box.innerHTML='<div class="note red"><span>That number fails its check digit, so a digit is wrong somewhere. '
+      +'Worth re-reading it off the card.</span></div>';
+    return;
+  }
+  if(ans.dob){
+    var inId=raw.slice(0,6), fromDob=ans.dob.slice(2,4)+ans.dob.slice(5,7)+ans.dob.slice(8,10);
+    if(inId!==fromDob){
+      box.innerHTML='<div class="note red"><span>The date inside this ID number doesn\u2019t match the date of birth '
+        +'you gave in step 1. One of the two has a typo.</span></div>';
+      return;
+    }
+  }
+  box.innerHTML='<div class="note good"><span>That ID number checks out.</span></div>';
+}
+el("jIdNum").addEventListener("input",checkIdField);
+
+el("idTypeRow").addEventListener("click",function(e){
+  var b=e.target.closest("[data-idtype]"); if(!b) return;
+  ans.idType=b.dataset.idtype;
+  Array.prototype.forEach.call(el("idTypeRow").children,function(n){
+    var on=n.dataset.idtype===ans.idType;
+    n.className="btn btn-sm "+(on?"btn-gold":"btn-ghost");
+  });
+  var pass=ans.idType==="passport";
+  el("lblPassCountry").hidden=!pass;
+  el("lblIdNum").querySelector("span").textContent=pass?"Passport number":"ID number";
+  el("idHint").textContent=pass
+    ? "As printed in your passport."
+    : "13 digits. We check it against your date of birth.";
+  el("jIdNum").setAttribute("inputmode", pass?"text":"numeric");
+  checkIdField();
+});
+
+/* The POPIA notice. Opening it is how someone finds out what they are
+   agreeing to before they tick the box. */
+function popiaShow(on){
+  el("popiaBack").hidden=!on;
+  document.body.style.overflow = on ? "hidden" : "";
+}
+el("popiaOpen").addEventListener("click",function(){ popiaShow(true); });
+el("popiaClose").addEventListener("click",function(){ popiaShow(false); });
+el("popiaDismiss").addEventListener("click",function(){ popiaShow(false); });
+el("popiaAgree").addEventListener("click",function(){
+  var c=el("cbConsent"); c.checked=true;
+  el("optConsent").classList.add("sel");
+  popiaShow(false);
+});
+el("popiaBack").addEventListener("click",function(e){ if(e.target===this) popiaShow(false); });
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape" && !el("popiaBack").hidden) popiaShow(false);
+});
+
 function joinError(msg){
   var n=el("joinError"); if(!n) return;
   n.textContent=msg; n.hidden=false; n.scrollIntoView({behavior:"smooth",block:"nearest"});
@@ -1600,7 +1841,23 @@ function stepProblem(){
     var em=el("jEmail").value.trim();
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return "That email address doesn’t look right.";
     if(!el("jCell").value.trim())  return "Please give a mobile number.";
-    if(!el("cbConsent").checked)   return "Please tick the box agreeing to the club holding your details.";
+    if(!el("jGender").value)       return "Please choose how gender should be recorded. ASA run results in male and female categories.";
+    var idv=el("jIdNum").value.replace(/\s/g,"");
+    if(ans.idType==="sa_id"){
+      if(!/^\d{13}$/.test(idv))    return "Please give your 13-digit South African ID number.";
+      if(!luhnOk(idv))             return "That ID number fails its check digit \u2014 please re-read it off the card.";
+      if(ans.dob && idv.slice(0,6)!==ans.dob.slice(2,4)+ans.dob.slice(5,7)+ans.dob.slice(8,10)){
+        return "The date inside your ID number doesn\u2019t match your date of birth. One of the two has a typo.";
+      }
+    } else {
+      if(idv.length<5)                        return "Please give your passport number.";
+      if(!el("jPassCountry").value.trim())    return "Please give the country that issued your passport.";
+    }
+    var me=el("jMemberEmail").value.trim();
+    if(me && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(me)) return "That second email address doesn\u2019t look right.";
+    if(!el("jEmg").value.trim())    return "Please give an emergency contact name.";
+    if(!el("jEmgNum").value.trim()) return "Please give the emergency contact's number.";
+    if(!el("cbConsent").checked)   return "Please tick the box agreeing to the club holding your details. Open the notice if you want to read it first.";
   }
   return null;
 }
@@ -1623,6 +1880,12 @@ el("jNext").addEventListener("click",function(){
     dateOfBirth:ans.dob,
     emergencyContactName:el("jEmg").value.trim(),
     emergencyContactNumber:el("jEmgNum").value.trim(),
+    familyName:el("jFamilyName").value.trim(),
+    gender:el("jGender").value,
+    idType:ans.idType,
+    idNumber:el("jIdNum").value.replace(/\s/g,""),
+    passportCountry:el("jPassCountry").value.trim(),
+    memberEmail:el("jMemberEmail").value.trim(),
     categoryCode:pick.code, wantsAsaLicence:wantsLicence(), wantsKit:ans.kit,
     method:ans.method, consentPopia:true, consentMarketing:el("cbMarketing").checked
   })}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
