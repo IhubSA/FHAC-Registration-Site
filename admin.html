@@ -87,6 +87,20 @@ tbody tr:hover{background:var(--ink3)}
 .chip.warn{background:#F5A5241F;color:var(--warn)}
 .chip.crit{background:#FF5C571F;color:var(--crit)}
 .chip.gold{background:#F2CE0022;color:var(--gold)}
+.chip.mute{background:#1F2939;color:var(--mute)}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:24px;flex-wrap:wrap}
+.tb{background:transparent;border:0;border-bottom:2px solid transparent;color:var(--mute);
+    font:inherit;font-weight:600;font-size:14.5px;padding:10px 14px;cursor:pointer;margin-bottom:-1px;
+    display:inline-flex;align-items:center}
+.tb:hover{color:var(--chalk)}
+.tb.on{color:var(--gold);border-bottom-color:var(--gold)}
+.bar{height:6px;border-radius:99px;background:var(--ink4);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--gold)}
+.bar i.w{background:var(--warn)}
+.bar i.r{background:var(--crit)}
+.grid.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:860px){.grid.c2{grid-template-columns:1fr}}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
 
 .note{display:flex;gap:11px;padding:13px 15px;border-radius:9px;background:var(--ink3);
       border-left:3px solid var(--gold);font-size:13.5px;color:#C3CAD7;margin:14px 0}
@@ -147,6 +161,12 @@ tbody tr:hover{background:var(--ink3)}
   </div></header>
 
   <main class="wrap" style="padding-block:26px 60px">
+    <div class="tabs" role="tablist">
+      <button class="tb on" data-tab="members" role="tab">Membership</button>
+      <button class="tb" data-tab="races" role="tab">Race entries <span class="chip gold" style="margin-left:6px">Preview</span></button>
+    </div>
+
+  <section id="tab-members">
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:20px">
       <div>
         <p class="eyebrow">Membership</p>
@@ -185,6 +205,82 @@ tbody tr:hover{background:var(--ink3)}
       </tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
+  </section>
+
+  <section id="tab-races" hidden>
+    <div class="note" style="border-left-color:var(--warn);margin-bottom:22px"><span>
+      <b style="color:var(--warn)">Preview — example data.</b> The entries, money and entrants below are invented.
+      Nothing here is a real entry or payment. It shows what the race system will do once race entries are built.
+    </span></div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <p class="eyebrow">Race console</p>
+        <h1 style="margin-top:6px">PUFfeR 2027</h1>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">
+          <span class="chip good">Entries open</span><span class="chip">21 days to close</span><span class="chip">Race day 16 Oct 2027</span>
+        </div>
+      </div>
+      <button class="btn ghost sm" id="rExport">Export entrants</button>
+    </div>
+
+    <div class="grid c4">
+      <div class="tile accent"><div class="k">Entries</div><div class="v num">164<span style="font-size:19px;color:var(--mute2)">/180</span></div><div class="s"><div class="bar"><i style="width:91%"></i></div></div></div>
+      <div class="tile"><div class="k">Collected</div><div class="v num">R 147k</div><div class="s"><span style="color:var(--good)">&#9650; R 22 000</span> in 7 days</div></div>
+      <div class="tile"><div class="k">Unpaid entries</div><div class="v num" style="color:var(--warn)">9</div><div class="s">R 12 150 outstanding</div></div>
+      <div class="tile"><div class="k">Qualifiers to verify</div><div class="v num" style="color:var(--crit)">13</div><div class="s">Oldest waiting 6 days</div></div>
+    </div>
+
+    <div class="grid c2" style="margin-top:18px;align-items:start">
+      <div class="panel pad">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <h2 style="font-size:17px;margin:0">Entries over time</h2><span class="chip">Last 12 weeks</span>
+        </div>
+        <svg viewBox="0 0 520 190" style="width:100%;height:auto" role="img" aria-label="Cumulative entries rising from 12 in week 1 to 164 in week 12, against a cap of 180">
+          <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2CE00" stop-opacity=".28"/><stop offset="1" stop-color="#F2CE00" stop-opacity="0"/></linearGradient></defs>
+          <line x1="44" y1="22" x2="514" y2="22" stroke="#263144" stroke-width="1" stroke-dasharray="3 4"/>
+          <text x="40" y="26" fill="#8D97AB" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="end">180</text>
+          <line x1="44" y1="78" x2="514" y2="78" stroke="#263144" stroke-width="1"/>
+          <text x="40" y="82" fill="#8D97AB" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="end">120</text>
+          <line x1="44" y1="134" x2="514" y2="134" stroke="#263144" stroke-width="1"/>
+          <text x="40" y="138" fill="#8D97AB" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="end">60</text>
+          <line x1="44" y1="160" x2="514" y2="160" stroke="#31405A" stroke-width="1"/>
+          <text x="40" y="164" fill="#8D97AB" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="end">0</text>
+          <path fill="url(#ag)" d="M44,155 87,148 129,139 172,126 215,112 258,98 300,84 343,71 386,58 429,44 472,34 514,27 L514,160 L44,160 Z"/>
+          <path fill="none" stroke="#F2CE00" stroke-width="2.4" stroke-linejoin="round" d="M44,155 87,148 129,139 172,126 215,112 258,98 300,84 343,71 386,58 429,44 472,34 514,27"/>
+          <circle cx="514" cy="27" r="4.5" fill="#F2CE00" stroke="#0A0D13" stroke-width="2"/>
+          <text x="514" y="182" fill="#8D97AB" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="end">now &mdash; 164</text>
+          <text x="44" y="182" fill="#8D97AB" font-family="IBM Plex Mono, monospace" font-size="10">Jul</text>
+        </svg>
+        <p class="muted" style="font-size:12.5px;margin:10px 0 0">At the current rate the cap is reached around 8 October, two weeks before entries were due to close.</p>
+      </div>
+
+      <div class="panel pad">
+        <h2 style="font-size:17px;margin:0 0 14px">Entry mix</h2>
+        <div id="rMix"></div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+        <h2 style="font-size:17px;margin:0 0 14px">Entry status</h2>
+        <div id="rStatus"></div>
+      </div>
+    </div>
+
+    <div class="toolbar" style="margin-top:18px">
+      <div class="tools">
+        <input class="i" id="rQ" placeholder="Search entrant, club or number">
+        <select class="i" id="rFilter">
+          <option value="">All entrants</option>
+          <option>Confirmed</option><option>Unpaid</option>
+          <option>Qualifier pending</option><option>No volunteer</option>
+        </select>
+      </div>
+      <span class="muted" style="font-size:12.5px" id="rCount"></span>
+    </div>
+
+    <div class="tw"><table>
+      <thead><tr><th>No.</th><th>Entrant</th><th>Club</th><th>Event</th><th>Qualifier</th><th>Volunteer</th><th>Payment</th><th style="text-align:right">Briefing</th></tr></thead>
+      <tbody id="rBody"></tbody>
+    </table></div>
+  </section>
   </main>
 </div>
 
@@ -213,6 +309,75 @@ function rands(cents) {
   if (cents == null) return "—";
   return "R " + (cents / 100).toLocaleString("en-ZA", { minimumFractionDigits: 0 });
 }
+
+/* ─── tabs ─── */
+document.querySelectorAll(".tb").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll(".tb").forEach(function (x) { x.classList.toggle("on", x === b); });
+    el("tab-members").hidden = b.dataset.tab !== "members";
+    el("tab-races").hidden   = b.dataset.tab !== "races";
+  });
+});
+
+/* ─── race entries: preview only, invented data, nothing from the database ─── */
+var ENTRANTS = [
+  ["147","Thandi Mokoena","Fish Hoek AC","PUFfeR","ok","pend","ok","no"],
+  ["148","Rueben Adams","Atlantic Athletic","PUFfeR","ok","ok","ok","yes"],
+  ["149","Hendrik Botha","Durbanville AC","Tougher","pend","ok","ok","no"],
+  ["150","Zanele Khumalo","Itheko AC","PUFfeR","ok","ok","ok","yes"],
+  ["151","Grant Fisher","Fish Hoek AC","RuFfeR","ok","none","ok","no"],
+  ["152","Marieke Joubert","Celtic Harriers","PUFfeR","ok","ok","unpaid","no"],
+  ["153","Sibusiso Ngcobo","Nedbank RC","PUFfeR","pend","ok","ok","yes"],
+  ["154","Kate Mackintosh","Fish Hoek AC","PUFfeR","ok","ok","ok","yes"],
+  ["155","Ahmed Salie","Bellville AC","PUFfeR","ok","pend","unpaid","no"],
+  ["156","Liesl Pretorius","Fish Hoek AC","RuFfeR","ok","ok","ok","no"],
+  ["157","Tom Weight","Atlantic Athletic","PUFfeR","ok","none","ok","no"],
+  ["158","Naledi Sithole","Itheko AC","PUFfeR","ok","ok","ok","yes"]
+];
+
+var MIX = [["PUFfeR (65 km)", 128, ""], ["RuFfeR PUFfeR", 24, "w"], ["Tougher PUFfeR", 12, "r"]];
+el("rMix").innerHTML = MIX.map(function (m) {
+  return '<div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;font-size:13.5px">'
+    + "<span>" + h(m[0]) + '</span><span class="num muted">' + m[1] + "</span></div>"
+    + '<div class="bar"><i class="' + m[2] + '" style="width:' + Math.round(m[1] / 164 * 100) + '%"></i></div></div>';
+}).join("");
+
+var STAT = [["Confirmed",139,"good"],["Unpaid",9,"warn"],["Qualifier pending",13,"crit"],["No volunteer",3,"mute"]];
+el("rStatus").innerHTML = STAT.map(function (s) {
+  return '<div class="lrow"><span class="chip ' + s[2] + '">' + h(s[0]) + "</span>"
+    + '<span class="num" style="font-weight:600">' + s[1] + "</span></div>";
+}).join("");
+
+var PILL = { ok:["good","Verified"], pend:["warn","Pending"], none:["crit","None"],
+             unpaid:["warn","Unpaid"], yes:["good","Done"], no:["mute","Not yet"] };
+function pill(k, over) { var p = PILL[k]; return '<span class="chip ' + p[0] + '">' + h(over || p[1]) + "</span>"; }
+
+function renderRaces() {
+  var q = el("rQ").value.trim().toLowerCase(), f = el("rFilter").value;
+  var list = ENTRANTS.filter(function (r) {
+    if (q && (r[1] + " " + r[0] + " " + r[2]).toLowerCase().indexOf(q) < 0) return false;
+    if (f === "Unpaid") return r[6] === "unpaid";
+    if (f === "Qualifier pending") return r[4] === "pend";
+    if (f === "No volunteer") return r[5] === "none";
+    if (f === "Confirmed") return r[4] === "ok" && r[5] === "ok" && r[6] === "ok";
+    return true;
+  });
+  el("rBody").innerHTML = list.length ? list.map(function (r) {
+    return '<tr><td class="num" style="color:var(--gold);font-weight:600">' + h(r[0]) + "</td>"
+      + '<td style="font-weight:600">' + h(r[1]) + '</td><td class="muted">' + h(r[2]) + "</td>"
+      + "<td>" + h(r[3]) + "</td><td>" + pill(r[4]) + "</td><td>" + pill(r[5]) + "</td>"
+      + "<td>" + pill(r[6], r[6] === "ok" ? "Paid" : null) + "</td>"
+      + '<td style="text-align:right">' + pill(r[7]) + "</td></tr>";
+  }).join("") : '<tr><td colspan="8" class="muted" style="text-align:center;padding:28px">No entrants match that filter.</td></tr>';
+  el("rCount").textContent = list.length + " of " + ENTRANTS.length + " entrants shown · 164 total in the live event";
+}
+el("rQ").addEventListener("input", renderRaces);
+el("rFilter").addEventListener("change", renderRaces);
+el("rExport").addEventListener("click", function () {
+  var b = this; b.textContent = "Exporting 164 rows…";
+  setTimeout(function () { b.textContent = "Export ready — entrants.csv"; }, 900);
+});
+renderRaces();
 function day(ts) {
   if (!ts) return "—";
   var d = new Date(ts);
