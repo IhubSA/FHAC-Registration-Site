@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Membership confirmed — Fish Hoek AC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#0A0D13;--ink2:#111825;--ink3:#18202F;--line:#263144;--line2:#31405A;
+      --gold:#F2CE00;--chalk:#EDEFF4;--mute:#8D97AB;--good:#3DD68C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--chalk);
+     font:16px/1.65 "IBM Plex Sans",system-ui,sans-serif;
+     min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 16px}
+.card{max-width:520px;width:100%;background:var(--ink2);border:1px solid var(--line);
+      border-radius:12px;padding:clamp(24px,5vw,40px);text-align:center}
+h1{font-family:"Big Shoulders Display",Arial Narrow,sans-serif;font-weight:800;text-transform:uppercase;
+   font-size:clamp(30px,7vw,44px);line-height:.95;margin:20px 0 12px}
+p{margin:0 0 14px;color:#C3CAD7}
+.mute{color:var(--mute);font-size:13.5px}
+.ref{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--mute);
+     background:var(--ink);border:1px solid var(--line);border-radius:7px;padding:9px 12px;
+     display:inline-block;margin:6px 0 18px;word-break:break-all}
+.next{text-align:left;background:var(--ink3);border-radius:9px;padding:18px 20px;margin:22px 0 24px}
+.next h2{font-size:14px;margin:0 0 10px;letter-spacing:.04em}
+.next ul{margin:0;padding-left:18px}
+.next li{margin-bottom:8px;font-size:14.5px;color:#C3CAD7}
+a.btn{display:inline-block;background:var(--gold);color:var(--ink);text-decoration:none;
+      font-weight:600;font-size:14.5px;padding:13px 22px;border-radius:7px}
+a.plain{color:var(--gold)}
+svg.tick{display:block;margin:0 auto}
+</style>
+</head>
+<body>
+<div class="card">
+  <svg class="tick" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+    <circle cx="28" cy="28" r="26" fill="#3DD68C1F" stroke="#3DD68C" stroke-width="2"/>
+    <path d="M17 29l8 8 15-17" fill="none" stroke="#3DD68C" stroke-width="3.5"
+          stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+
+  <h1>Thanks — that's your payment</h1>
+
+  <p>We're confirming it with the bank now. Your membership goes active the moment that comes back,
+  usually within a minute or two.</p>
+
+  <p class="mute">A confirmation email is on its way. If it hasn't arrived in ten minutes, check your
+  spam folder before worrying.</p>
+
+  <div class="ref" id="ref" hidden></div>
+
+  <div class="next">
+    <h2>While you're here</h2>
+    <ul>
+      <li>Your ASA licence is registered separately at <strong>asa.saclubs.co.za</strong> — the membership
+          instructions walk through it.</li>
+      <li>Time trial is every Wednesday at the Fish Hoek sports fields, Nelson Road. Juniors 17:30,
+          adults 18:15 over 3, 5 or 8&nbsp;km.</li>
+      <li>Club vests and t-shirts are sized and paid for at the clubhouse on a Wednesday evening.</li>
+    </ul>
+  </div>
+
+  <a class="btn" href="index.html">Back to the club</a>
+
+  <p class="mute" style="margin-top:22px">Something not right?
+  <a class="plain" href="mailto:membership@fishhoekac.com">membership@fishhoekac.com</a></p>
+</div>
+
+<script>
+// Yoco sends the member back here with our payment reference. This page only
+// acknowledges the return trip — it deliberately does NOT claim the payment
+// succeeded, because the browser landing here proves nothing. The signed
+// webhook is what marks a membership paid.
+(function () {
+  try {
+    var ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref && /^[0-9a-f-]{8,40}$/i.test(ref)) {
+      var n = document.getElementById("ref");
+      n.textContent = "Reference " + ref;
+      n.hidden = false;
+    }
+  } catch (e) { /* the page reads fine without it */ }
+})();
+</script>
+</body>
+</html>
