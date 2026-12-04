@@ -1188,9 +1188,14 @@ footer.site a:hover{color:var(--gold)}
           <option>Change to membership</option><option>Race entry query</option>
           <option>Volunteering</option><option>Other</option>
         </select></label>
-        <label class="f" for="cM">Message<textarea class="i" id="cM" rows="5"></textarea></label>
+        <label class="f" for="cM">Message<textarea class="i" id="cM" rows="5" placeholder="Tell us what you need \u2014 the more detail, the better we can help."></textarea></label>
+        <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">
+          <label>Leave this empty<input id="cW" tabindex="-1" autocomplete="off"></label>
+        </div>
         <button class="btn btn-gold" style="justify-content:center" id="cSend">Send message</button>
-        <div class="note good" id="cDone" hidden>Thanks &mdash; that's with the committee. Someone will come back to you within two days.</div>
+        <div class="note" id="cErr" hidden style="border-left-color:var(--crit)"></div>
+        <div class="note good" id="cDone" hidden>Thanks &mdash; that's with the committee. Someone will come back to you within two days. We've sent you a copy by email.</div>
+        <p class="muted" style="font-size:12.5px;margin:0">We use what you send here only to answer you. It is kept with the club&rsquo;s enquiry records and not shared.</p>
       </div>
     </div>
   </div></section>
@@ -2044,8 +2049,64 @@ el("subList").innerHTML=SUBS.map(function(s){
 }).join("");
 
 /* ─── contact ─── */
-el("cSend").addEventListener("click",function(){
-  el("cDone").hidden=false; this.textContent="Message sent"; this.disabled=true;
+/* This used to fake it: show a tick, bin the message. It now posts to the
+   send-enquiry function, which stores the enquiry and emails the club. If the
+   send fails the visitor is told, and given the address, rather than misled. */
+var FN_ENQUIRY = SB_URL + "/functions/v1/send-enquiry";
+
+function cFail(msg){
+  var n = el("cErr");
+  n.innerHTML = '<span>' + msg + '</span>';
+  n.hidden = false;
+  n.scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+
+el("cSend").addEventListener("click", function(){
+  var btn = this;
+  el("cErr").hidden = true;
+
+  var first = el("cF").value.trim();
+  var email = el("cE").value.trim();
+  var msg   = el("cM").value.trim();
+
+  if(!first){ cFail("Please give us your name so we know who we're replying to."); el("cF").focus(); return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)){
+    cFail("That email address doesn't look right — we need it to reply to you."); el("cE").focus(); return; }
+  if(msg.length < 10){ cFail("Please tell us a little more so we can actually help."); el("cM").focus(); return; }
+
+  btn.disabled = true; btn.textContent = "Sending…";
+
+  fetch(FN_ENQUIRY, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+    body: JSON.stringify({
+      firstName: first, lastName: el("cL").value.trim(), email: email,
+      phone: el("cP").value.trim(), topic: el("cT").value, message: msg,
+      website: el("cW").value          // honeypot: people leave this empty
+    })
+  })
+  .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, body: j }; }); })
+  .then(function(res){
+    if(!res.ok || res.body.error){
+      btn.disabled = false; btn.textContent = "Send message";
+      cFail((res.body.error || "We couldn't send that just now.")
+            + ' You can also email us at <a href="mailto:membership@fishhoekac.com" style="color:var(--gold)">membership@fishhoekac.com</a>.');
+      return;
+    }
+    if(res.body.warn){
+      btn.textContent = "Message saved";
+      cFail(res.body.warn + ' Our address is <a href="mailto:membership@fishhoekac.com" style="color:var(--gold)">membership@fishhoekac.com</a>.');
+      return;
+    }
+    el("cDone").hidden = false;
+    btn.textContent = "Message sent";
+    ["cF","cL","cE","cP","cM"].forEach(function(i){ el(i).value=""; });
+    el("cDone").scrollIntoView({behavior:"smooth", block:"nearest"});
+  })
+  .catch(function(){
+    btn.disabled = false; btn.textContent = "Send message";
+    cFail('We couldn\'t reach the club\'s mail system — your message was not sent. Please check your connection, or email us at <a href="mailto:membership@fishhoekac.com" style="color:var(--gold)">membership@fishhoekac.com</a>.');
+  });
 });
 
 })();

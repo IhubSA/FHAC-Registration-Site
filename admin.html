@@ -166,6 +166,7 @@ tbody tr:hover{background:var(--ink3)}
       <button class="tb on" data-tab="members" role="tab">Membership</button>
       <button class="tb" data-tab="races" role="tab">Race entries <span class="chip gold" style="margin-left:6px">Preview</span></button>
       <button class="tb" data-tab="results" role="tab">Results</button>
+      <button class="tb" data-tab="enquiries" role="tab">Enquiries <span class="chip crit" id="enqBadge" hidden style="margin-left:6px">0</span></button>
     </div>
 
   <section id="tab-members">
@@ -398,6 +399,35 @@ tbody tr:hover{background:var(--ink3)}
       </table></div>
     </div>
   </section>
+
+  <!-- ═══════════ ENQUIRIES ═══════════ -->
+  <section id="tab-enquiries" hidden>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <p class="eyebrow">Contact form</p>
+        <h1 style="margin-top:6px">Enquiries</h1>
+        <p class="muted" style="font-size:13.5px;margin:6px 0 0;max-width:62ch">
+          Everything sent through the website contact form. Each one was also emailed to the club
+          when it arrived — this is the record, so nothing gets lost in an inbox.
+        </p>
+      </div>
+      <button class="btn ghost sm" id="enqRefresh">Refresh</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="tools">
+        <input class="i" id="enqQ" placeholder="Search name, email or message">
+        <select class="i" id="enqFilter">
+          <option value="new">Not yet handled</option>
+          <option value="">Everything</option>
+          <option value="handled">Handled</option>
+        </select>
+      </div>
+      <span class="muted" style="font-size:12.5px" id="enqCount"></span>
+    </div>
+
+    <div id="enqList"></div>
+  </section>
   </main>
 </div>
 
@@ -435,7 +465,9 @@ document.querySelectorAll(".tb").forEach(function (b) {
     el("tab-members").hidden = b.dataset.tab !== "members";
     el("tab-races").hidden   = b.dataset.tab !== "races";
     el("tab-results").hidden = b.dataset.tab !== "results";
+    el("tab-enquiries").hidden = b.dataset.tab !== "enquiries";
     if (b.dataset.tab === "results") loadRaces();
+    if (b.dataset.tab === "enquiries") loadEnquiries();
   });
 });
 
@@ -626,6 +658,87 @@ el("mAdd").addEventListener("click", async function () {
   el("mMsg").textContent = "Added.";
   ["mPos","mNo","mName","mClub","mCat","mCatPos","mTime"].forEach(function (i) { el(i).value = ""; });
   rdRows.push(r.data); paintResults();
+});
+
+/* ══════════════════ ENQUIRIES ══════════════════ */
+var enquiries = [];
+
+function whenStr(iso){
+  var d = new Date(iso);
+  return d.toLocaleDateString("en-ZA",{day:"numeric",month:"short",year:"numeric"})
+       + " at " + d.toLocaleTimeString("en-ZA",{hour:"2-digit",minute:"2-digit"});
+}
+
+async function loadEnquiries(){
+  var r = await sb.from("enquiries").select("*").order("created_at",{ascending:false});
+  if (r.error){ el("enqList").innerHTML = '<p class="muted">Could not load enquiries: '+h(r.error.message)+'</p>'; return; }
+  enquiries = r.data || [];
+  var unread = enquiries.filter(function(x){ return x.status === "new"; }).length;
+  var badge = el("enqBadge");
+  badge.textContent = unread; badge.hidden = unread === 0;
+  paintEnquiries();
+}
+
+function paintEnquiries(){
+  var q = el("enqQ").value.trim().toLowerCase(), f = el("enqFilter").value;
+  var list = enquiries.filter(function(x){
+    if (f && x.status !== f) return false;
+    if (!q) return true;
+    return ((x.first_name||"")+" "+(x.last_name||"")+" "+(x.email||"")+" "+(x.message||""))
+            .toLowerCase().indexOf(q) >= 0;
+  });
+
+  el("enqList").innerHTML = list.length ? list.map(function(x){
+    var who = [x.first_name, x.last_name].filter(Boolean).join(" ");
+    var subject = "Re: your enquiry to Fish Hoek Athletic Club";
+    return '<div class="panel pad" style="margin-bottom:12px">'
+      + '<div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start">'
+      +   '<div style="min-width:0">'
+      +     '<div style="font-weight:600;font-size:16px">' + h(who) + "</div>"
+      +     '<div class="muted" style="font-size:13px;margin-top:3px">'
+      +       '<a href="mailto:' + h(x.email) + '" style="color:var(--gold)">' + h(x.email) + "</a>"
+      +       (x.phone ? " · " + h(x.phone) : "")
+      +     "</div>"
+      +   "</div>"
+      +   '<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">'
+      +     (x.topic ? '<span class="chip">' + h(x.topic) + "</span>" : "")
+      +     (x.status === "new" ? '<span class="chip crit">New</span>' : '<span class="chip good">Handled</span>')
+      +   "</div>"
+      + "</div>"
+      + '<div style="background:var(--ink);border-left:3px solid var(--line2);border-radius:7px;'
+      +      'padding:12px 14px;margin:14px 0;white-space:pre-wrap;font-size:14.5px">' + h(x.message) + "</div>"
+      + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+      +   '<a class="btn ghost sm" href="mailto:' + h(x.email) + "?subject=" + encodeURIComponent(subject) + '">Reply</a>'
+      +   '<button class="btn ghost sm" data-enq="' + x.id + '" data-to="'
+      +     (x.status === "new" ? "handled" : "new") + '">'
+      +     (x.status === "new" ? "Mark handled" : "Reopen") + "</button>"
+      +   '<span class="muted" style="font-size:12.5px;margin-left:auto">' + h(whenStr(x.created_at)) + "</span>"
+      + "</div></div>";
+  }).join("")
+  : '<div class="panel pad" style="text-align:center;padding:34px"><p class="muted" style="margin:0">'
+    + (f === "new" ? "Nothing waiting — every enquiry has been handled."
+                   : "No enquiries match that search.") + "</p></div>";
+
+  el("enqCount").textContent = list.length + " of " + enquiries.length + " enquiries shown";
+}
+
+el("enqQ").addEventListener("input", paintEnquiries);
+el("enqFilter").addEventListener("change", paintEnquiries);
+el("enqRefresh").addEventListener("click", loadEnquiries);
+
+el("enqList").addEventListener("click", async function(e){
+  var b = e.target.closest("[data-enq]"); if (!b) return;
+  b.disabled = true;
+  var to = b.dataset.to;
+  var r = await sb.from("enquiries").update({
+    status: to,
+    handled_at: to === "handled" ? new Date().toISOString() : null
+  }).eq("id", b.dataset.enq).select().single();
+  if (r.error){ alert("Could not update that: " + r.error.message); b.disabled = false; return; }
+  enquiries = enquiries.map(function(x){ return x.id === r.data.id ? r.data : x; });
+  var unread = enquiries.filter(function(x){ return x.status === "new"; }).length;
+  el("enqBadge").textContent = unread; el("enqBadge").hidden = unread === 0;
+  paintEnquiries();
 });
 
 /* ─── file import ─── */
