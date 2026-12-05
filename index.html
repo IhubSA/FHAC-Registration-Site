@@ -264,6 +264,24 @@ input.i::placeholder{color:var(--mute2)}
 /* stepper */
 .steps{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line1);margin-bottom:28px}
 .steps::-webkit-scrollbar{display:none}
+/* On a phone the scrolling step bar hides whichever step you are actually on,
+   so below 560px it is replaced by an unambiguous "Step 3 of 4" line. */
+/* Touch devices: give every control a finger-sized target, per the 44px
+   guideline. Only on coarse pointers, so mouse layouts are untouched. */
+@media (pointer:coarse){
+  .btn,.tb,nav.main button,.drawer nav button{min-height:44px}
+  select.i,input.i:not([type=checkbox]):not([type=radio]){min-height:44px}
+}
+.stepnow{display:none}
+@media(max-width:560px){
+  .steps{display:none}
+  .stepnow{display:block;margin-bottom:22px}
+  .stepnow .sl{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:9px}
+  .stepnow .sc{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+  .stepnow .st{font-weight:600;font-size:15.5px;color:var(--gold);text-align:right}
+  .stepnow .sbar{height:4px;border-radius:99px;background:var(--ink3);overflow:hidden}
+  .stepnow .sbar i{display:block;height:100%;border-radius:99px;background:var(--gold);transition:width .25s ease}
+}
 .step{display:flex;align-items:center;gap:9px;padding:0 18px 14px 0;white-space:nowrap;color:var(--mute2);font-size:13px;font-weight:500}
 .step .b{width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:600;background:var(--ink3);color:var(--mute);flex:0 0 auto}
 .step.done{color:#AEB7C6}
@@ -628,6 +646,7 @@ footer.site a:hover{color:var(--gold)}
   </div></section>
 
   <section class="band" style="padding-top:0"><div class="wrap">
+    <div class="stepnow" id="joinStepsnow"><div class="sl"><span class="sc"></span><span class="st"></span></div><div class="sbar"><i style="width:0"></i></div></div>
     <div class="steps" id="joinSteps">
       <div class="step now" data-js="1"><span class="b">1</span>Who&rsquo;s joining</div>
       <div class="step" data-js="2"><span class="b">2</span>Your details</div>
@@ -898,6 +917,7 @@ footer.site a:hover{color:var(--gold)}
   </div></section>
 
   <section class="band" style="padding-top:0;padding-bottom:clamp(60px,8vw,90px)"><div class="wrap">
+    <div class="stepnow" id="entStepsnow"><div class="sl"><span class="sc"></span><span class="st"></span></div><div class="sbar"><i style="width:0"></i></div></div>
     <div class="steps" id="entSteps">
       <div class="step now" data-s="1"><span class="b">1</span>Event</div>
       <div class="step" data-s="2"><span class="b">2</span>Runner</div>
@@ -1476,6 +1496,24 @@ function sbGet(t){
     {headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}})
     .then(function(r){ if(!r.ok) throw new Error(t+" "+r.status); return r.json(); });
 }
+// Keeps the compact mobile step line in step with the scrolling bar above it,
+// and pulls the active step into view on tablets where the bar still shows.
+function syncSteps(barId){
+  var bar = el(barId); if(!bar) return;
+  var all = bar.querySelectorAll(".step");
+  var now = bar.querySelector(".step.now");
+  var box = el(barId + "now");
+  if(now && now.scrollIntoView){
+    try { now.scrollIntoView({block:"nearest", inline:"center", behavior:"smooth"}); } catch(e){}
+  }
+  if(!box || !now || !all.length) return;
+  var i = Array.prototype.indexOf.call(all, now) + 1;
+  var label = (now.textContent || "").replace(/^\s*\d+\s*/, "").trim();
+  box.querySelector(".sc").textContent = "Step " + i + " of " + all.length;
+  box.querySelector(".st").textContent = label;
+  box.querySelector(".sbar i").style.width = Math.round(i / all.length * 100) + "%";
+}
+
 function sbQuery(path){
   return fetch(SB_URL+"/rest/v1/"+path,
     {headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}})
@@ -1603,6 +1641,7 @@ function renderJoinStep(){
     n.classList.toggle("now",k===jStep);
     n.classList.toggle("done",k<jStep);
   });
+  syncSteps("joinSteps");
   el("jBack").disabled = jStep<=1;
   el("joinNav").hidden = jStep===4;
   var r=lineRows();
@@ -1877,6 +1916,7 @@ function renderStep(){
     n.classList.toggle("now",s===step);
     n.classList.toggle("done",s<step);
   });
+  syncSteps("entSteps");
   el("entNav").hidden = step===6;
   el("entBack").disabled = step<=1;
   el("entNext").textContent = step===4 ? "Accept and continue" : step===5 ? "Pay R " + EVENTS.filter(function(x){return x.id===evSel;})[0].p.toLocaleString("en-ZA").replace(/,/g," ") : "Continue";
