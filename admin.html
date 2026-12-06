@@ -457,6 +457,22 @@ body.read-only [data-asa]{display:none !important}
       <tbody id="userRows"></tbody>
     </table></div>
     <p class="muted" id="userMsg" style="font-size:12.5px;margin-top:12px"></p>
+
+    <hr style="border:0;border-top:1px solid var(--line);margin:30px 0 22px">
+
+    <div class="panel pad">
+      <p class="eyebrow">Payments</p>
+      <h2 style="font-size:17px;margin:6px 0 8px">Yoco payment notifications</h2>
+      <p class="muted" style="font-size:13.5px;margin:0 0 14px;max-width:66ch">
+        Yoco tells the club when a card payment succeeds. If more than one notification is registered,
+        the extra ones fail and a payment can go unrecorded. There should be exactly one.
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost sm" id="whList">Check what is registered</button>
+        <button class="btn ghost sm" id="whFix">Replace with a single new one</button>
+      </div>
+      <div id="whOut" style="margin-top:14px"></div>
+    </div>
   </section>
   </main>
 </div>
@@ -797,6 +813,92 @@ async function loadHousehold(memberId) {
   }).join("");
   panel.hidden = false;
 }
+
+/* ───── Yoco webhook registrations ─────
+   The club's duplicate webhook could otherwise only be fixed from the Yoco
+   dashboard. This drives their API with the key Supabase already holds. */
+async function callYoco(payload) {
+  var session = (await sb.auth.getSession()).data.session;
+  if (!session) return { error: "Your session has expired. Please sign in again." };
+  try {
+    var r = await fetch(SB_URL + "/functions/v1/yoco-webhooks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SB_KEY,
+                 Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify(payload),
+    });
+    var j = await r.json();
+    if (!r.ok || j.error) return { error: j.error || ("Request failed (" + r.status + ")") };
+    return j;
+  } catch (e) { return { error: "Could not reach the server." }; }
+}
+
+function whSay(html) { el("whOut").innerHTML = html; }
+
+el("whList").addEventListener("click", async function () {
+  this.disabled = true; whSay('<p class="muted" style="font-size:13px">Asking Yoco…</p>');
+  var r = await callYoco({ action: "list" });
+  this.disabled = false;
+  if (r.error) { whSay('<div class="note" style="border-left-color:var(--crit)"><span>' + h(r.error) + "</span></div>"); return; }
+
+  var mine = (r.webhooks || []).filter(function (w) { return w.mine; });
+  var others = (r.webhooks || []).filter(function (w) { return !w.mine; });
+
+  var verdict = mine.length === 1
+    ? '<div class="note" style="border-left-color:var(--good)"><span><b style="color:var(--good)">One registered — correct.</b> '
+      + "Nothing to do.</span></div>"
+    : mine.length === 0
+      ? '<div class="note" style="border-left-color:var(--crit)"><span><b style="color:var(--crit)">None registered.</b> '
+        + "Card payments will not be recorded. Use Replace below.</span></div>"
+      : '<div class="note" style="border-left-color:var(--crit)"><span><b style="color:var(--crit)">'
+        + mine.length + ' registered — should be one.</b> The extras fail their signature check and a '
+        + "payment can go unrecorded. Use Replace below.</span></div>";
+
+  whSay(verdict
+    + '<p class="muted" style="font-size:12.5px;margin:10px 0 6px">Pointing at this club’s endpoint:</p>'
+    + (mine.length
+        ? '<ul style="margin:0 0 10px;padding-left:18px;font-size:13px">'
+          + mine.map(function (w) { return "<li>" + h(w.name || "unnamed") + " · created " + h(w.createdAt || "?") + "</li>"; }).join("")
+          + "</ul>"
+        : '<p class="muted" style="font-size:13px">none</p>')
+    + (others.length
+        ? '<p class="muted" style="font-size:12.5px;margin:10px 0 0">' + others.length
+          + " other webhook(s) on this Yoco account point elsewhere and are left alone.</p>"
+        : ""));
+});
+
+el("whFix").addEventListener("click", async function () {
+  if (!confirm("Create one new Yoco notification and delete the others pointing here?\n\n"
+    + "You will be shown a signing secret afterwards. You MUST paste it into Supabase "
+    + "straight away — Yoco only shows it once, and payments will not record until you do.")) return;
+
+  this.disabled = true; whSay('<p class="muted" style="font-size:13px">Talking to Yoco…</p>');
+  var r = await callYoco({ action: "replace" });
+  this.disabled = false;
+
+  if (r.error) { whSay('<div class="note" style="border-left-color:var(--crit)"><span>' + h(r.error) + "</span></div>"); return; }
+
+  whSay('<div class="note" style="border-left-color:var(--warn)"><span><b style="color:var(--warn)">'
+    + "Do this now.</b> Open Supabase → Edge Functions → Secrets, and set "
+    + "<b>YOCO_WEBHOOK_SECRET</b> to the value below. Until you do, card payments will not be "
+    + "recorded. This is the only time it can be shown.</span></div>"
+    + '<div style="display:flex;gap:8px;align-items:center;margin:12px 0">'
+    +   '<input class="i num" id="whSecret" readonly value="' + h(r.secret) + '" style="flex:1">'
+    +   '<button class="btn sm" id="whCopy">Copy</button>'
+    + "</div>"
+    + '<p class="muted" style="font-size:12.5px;margin:0">'
+    + "Removed " + (r.removed ? r.removed.length : 0) + " old registration(s)."
+    + (r.failed && r.failed.length ? " Could not remove: " + h(r.failed.join(", ")) + "." : "")
+    + (r.warn ? " " + h(r.warn) : "")
+    + "</p>");
+
+  el("whCopy").addEventListener("click", function () {
+    var f = el("whSecret"); f.select();
+    navigator.clipboard.writeText(f.value).then(function () {
+      el("whCopy").textContent = "Copied";
+    }, function () { /* the field is selected, they can copy by hand */ });
+  });
+});
 
 /* ══════════════════ USERS ══════════════════
    Everything here goes through the manage-committee function, which checks
