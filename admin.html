@@ -460,7 +460,7 @@ body.read-only [data-asa]{display:none !important}
 
     <hr style="border:0;border-top:1px solid var(--line);margin:30px 0 22px">
 
-    <div class="panel pad">
+    <div class="panel pad" id="integrations" hidden>
       <p class="eyebrow">Payments</p>
       <h2 style="font-size:17px;margin:6px 0 8px">Yoco payment notifications</h2>
       <p class="muted" style="font-size:13.5px;margin:0 0 14px;max-width:66ch">
@@ -509,6 +509,16 @@ function rands(cents) {
    by restrictive RLS policies, and the EFT function checks separately. This
    only stops the console offering buttons that would fail. */
 var canEdit = false;
+
+/* The Yoco notification controls change how money reaches the club, so they are
+   not part of being a committee administrator. Only these accounts see them,
+   and the server checks the same thing again — hiding the panel here is just
+   tidiness, not the lock. Changing this list alone does NOT grant access:
+   the INTEGRATIONS_OWNER_EMAILS secret on the server is what decides. */
+var OWNER_EMAILS = ["ihubsa@gmail.com"];
+function isOwner(email) {
+  return OWNER_EMAILS.indexOf(String(email || "").trim().toLowerCase()) !== -1;
+}
 
 function applyAccess() {
   var ut = el("usersTab");
@@ -1475,6 +1485,7 @@ async function start() {
   }
 
   canEdit = me.data.access_level === "admin";
+  el("integrations").hidden = !isOwner(user.email);
 
   el("gate").hidden = true;
   el("app").hidden = false;
