@@ -1164,7 +1164,7 @@ footer.site a:hover{color:var(--gold)}
 <!-- ═══════════════ VOLUNTEER ═══════════════ -->
 <div class="page" id="p-volunteer">
   <section class="band" style="padding-bottom:clamp(24px,3vw,32px)"><div class="wrap stack g24">
-    <div class="note" style="border-left-color:var(--warn);margin-bottom:clamp(20px,3vw,28px)"><span><b style="color:var(--warn)">Preview — example data.</b> The checkpoints, counts and names below are invented. Nothing on this page is a real volunteer booking. It is here to show what the club&rsquo;s race system will do once race entries open.</span></div>
+    <div class="note" style="border-left-color:var(--warn);margin-bottom:clamp(20px,3vw,28px)"><span><b style="color:var(--warn)">Coming soon.</b> Volunteer booking is still being built and will open together with race entries. The checkpoints, counts and names below are invented, so nothing here is a real booking and no slot can be taken yet &mdash; this page is a preview of how it will work.</span></div>
     <p class="eyebrow">Volunteers &amp; substitutions</p>
     <h1 class="d2">Nobody finishes<br>without a checkpoint</h1>
     <p class="lead">Every PUFfeR entrant brings one volunteer. This board shows where they're needed, who has accepted, and which slots are still open.</p>
@@ -1180,7 +1180,7 @@ footer.site a:hover{color:var(--gold)}
 
     <div>
       <div class="sec-head" style="margin-bottom:20px"><div><h2 class="d3">Checkpoint board</h2></div>
-      <span class="muted" style="font-size:13px">Click a checkpoint to take a slot</span></div>
+      <span class="muted" style="font-size:13px">Slots open when race entries do</span></div>
       <div class="grid c3" id="cpBoard"></div>
     </div>
 
@@ -2319,14 +2319,12 @@ el("cpBoard").innerHTML=CPS.map(function(c){
    +'<div class="row" style="justify-content:space-between;font-size:13px"><span class="muted">Volunteers</span>'
    +'<span class="num">'+c.have+' / '+c.need+'</span></div>'
    +'<div class="bar"><i class="'+(gap===0?"g":gap<=3?"w":"r")+'" style="width:'+pct+'%"></i></div>'
-   +'<button class="btn '+(gap===0?"btn-ghost":"btn-gold")+' btn-sm" style="justify-content:center;width:100%"'+(gap===0?" disabled":"")+' data-cp="'+h(c.n)+'">'
-   +(gap===0?"No slots left":"Take a slot")+'</button></div>';
+   /* Booking is not built yet, so every slot button is switched off rather than
+      pretending to take a booking the club would never receive. It comes back
+      on with race entries. */
+   +'<button class="btn btn-ghost btn-sm" style="justify-content:center;width:100%" disabled>'
+   +'Coming soon</button></div>';
 }).join("");
-el("cpBoard").addEventListener("click",function(e){
-  var b=e.target.closest("[data-cp]"); if(!b||b.disabled) return;
-  b.textContent="Slot taken — " + b.dataset.cp.split("—")[0].trim();
-  b.classList.remove("btn-gold"); b.classList.add("btn-ghost"); b.disabled=true;
-});
 
 el("subList").innerHTML=SUBS.map(function(s){
   return '<div class="lrow"><span style="flex:1">'
