@@ -232,6 +232,7 @@ body.read-only [data-asa]{display:none !important}
         <button class="btn ghost sm" id="refresh">Refresh</button>
         <button class="btn ghost sm" id="exportBasic">Export list</button>
         <button class="btn ghost sm" id="exportAsa">Export for ASA</button>
+        <button class="btn ghost sm" id="askFamilies" hidden>Ask families for their details</button>
       </div>
     </div>
 
@@ -496,6 +497,8 @@ var canEdit = false;
 function applyAccess() {
   var ut = el("usersTab");
   if (ut) ut.hidden = !canEdit;
+  var af = el("askFamilies");
+  if (af) af.hidden = !canEdit;
   if (canEdit) return;
 
   // Anything that changes data, hidden rather than left to fail.
@@ -722,6 +725,44 @@ el("mAdd").addEventListener("click", async function () {
   el("mMsg").textContent = "Added.";
   ["mPos","mNo","mName","mClub","mCat","mCatPos","mTime"].forEach(function (i) { el(i).value = ""; });
   rdRows.push(r.data); paintResults();
+});
+
+/* ───── chase the families who joined before we captured households ───── */
+el("askFamilies").addEventListener("click", async function () {
+  var missing = rows.filter(function (x) {
+    return x.category_code === "family" && !x.household_count && x.member_status === "active";
+  }).length;
+
+  if (!missing) { alert("Every active family already has their household recorded."); return; }
+
+  if (!confirm("Email " + missing + " active famil" + (missing === 1 ? "y" : "ies")
+      + " a private link to add their members?\n\nAnyone who has already filled theirs in is skipped.")) return;
+
+  var session = (await sb.auth.getSession()).data.session;
+  if (!session) { alert("Your session has expired. Please sign in again."); return; }
+
+  this.disabled = true;
+  var label = this.textContent;
+  this.textContent = "Sending…";
+  try {
+    var r = await fetch(SB_URL + "/functions/v1/household", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SB_KEY,
+                 Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify({ action: "send_invites" }),
+    });
+    var j = await r.json();
+    if (!r.ok || j.error) { alert(j.error || "Could not send those."); }
+    else {
+      alert("Sent to " + j.sent + " famil" + (j.sent === 1 ? "y" : "ies") + "."
+        + (j.skipped && j.skipped.length ? "\n\nSkipped:\n" + j.skipped.join("\n") : ""));
+    }
+  } catch (e) {
+    alert("Could not reach the server. Check your connection.");
+  }
+  this.disabled = false;
+  this.textContent = label;
+  await load();
 });
 
 /* ───── who a family membership covers ─────
