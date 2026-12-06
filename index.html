@@ -778,6 +778,26 @@ footer.site a:hover{color:var(--gold)}
                 <span style="flex:1"><span class="ot">Send me club news and event notices</span><span class="os">Optional.
                 You can stop any time.</span></span></label>
             </div>
+
+            <!-- the rest of the household, family membership only -->
+            <div id="famWrap" hidden>
+              <hr class="hr">
+              <div class="stack g12">
+                <h3 class="d4">Who else is covered?</h3>
+                <p class="muted" style="font-size:14px;max-width:70ch">
+                  A family membership covers your household. ASA registers people individually rather than
+                  by household, so each person needs their own details &mdash; and their own licence if they
+                  are going to run a WPA race.
+                </p>
+                <div id="famList"></div>
+                <button type="button" class="btn btn-ghost btn-sm" id="famAdd" style="align-self:flex-start">
+                  + Add a family member</button>
+                <div class="note" id="famJunior" hidden><span><b style="color:var(--gold)">Juniors born 2008
+                  or later</b> also need a birth certificate emailed to
+                  <a href="mailto:membership@fishhoekac.com" style="color:var(--gold)">membership@fishhoekac.com</a>,
+                  with a printed copy brought to the clubhouse.</span></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1566,6 +1586,14 @@ function lineRows(){
   var rows=[[c.name+" membership", c.price_cents]];
   if(wantsLicence()){ var l=licenceAddOn(); if(l) rows.push([l.name,l.price_cents]); }
   if(ans.kit){ var k=byCode(ADDONS,"kit_item"); if(k) rows.push([k.name,k.price_cents]); }
+  // Household licences, each priced on that person's own date of birth.
+  if(pick.code==="family"){
+    house.forEach(function(f){
+      if(!f.lic || !f.dob) return;
+      var a=byCode(ADDONS, famIsJunior(f.dob) ? "asa_junior" : "asa_adult");
+      if(a) rows.push([a.name+" \u2014 "+(f.first||"family member"), a.price_cents]);
+    });
+  }
   return {rows:rows, total:rows.reduce(function(t,r){return t+r[1];},0), cat:c, why:pick.why};
 }
 
@@ -1643,6 +1671,153 @@ function renderLicenceNote(){
     +'</span></div>';
 }
 
+/* ───── the rest of the household (family membership only) ─────
+   ASA registers people individually, so each person carries their own
+   identity details and their own licence decision. The tier is worked out
+   from their date of birth here for display only — the server prices it
+   again from the same date and does not trust this. */
+var house = [];
+
+function famIsJunior(dob){
+  var y = dob ? Number(dob.slice(0,4)) : 0;
+  return y >= 2008;
+}
+
+function famLicencePrice(dob){
+  var a = byCode(ADDONS, famIsJunior(dob) ? "asa_junior" : "asa_adult");
+  return a ? a.price_cents : 0;
+}
+
+function famRow(i){
+  var f = house[i];
+  var jun = famIsJunior(f.dob);
+  var price = famLicencePrice(f.dob);
+  return '<div class="panel pad stack g12" style="margin-bottom:12px" data-fi="'+i+'">'
+   + '<div class="row" style="justify-content:space-between;align-items:center">'
+   +   '<span class="eyebrow m">Family member '+(i+1)+'</span>'
+   +   '<button type="button" class="btn btn-ghost btn-sm" data-famdel="'+i+'">Remove</button>'
+   + '</div>'
+   + '<div class="grid c2" style="gap:14px">'
+   +   '<label class="f">First name *<input class="i" data-ff="first" value="'+h(f.first)+'"></label>'
+   +   '<label class="f">Surname *<input class="i" data-ff="last" value="'+h(f.last)+'"></label>'
+   +   '<label class="f">Date of birth *<input class="i" type="date" data-ff="dob" value="'+h(f.dob)+'"></label>'
+   +   '<label class="f">Gender *<select class="i" data-ff="gender">'
+   +     '<option value="">Choose…</option>'
+   +     '<option value="female"'+(f.gender==="female"?" selected":"")+'>Female</option>'
+   +     '<option value="male"'+(f.gender==="male"?" selected":"")+'>Male</option>'
+   +     '<option value="undisclosed"'+(f.gender==="undisclosed"?" selected":"")+'>Rather not say</option>'
+   +   '</select></label>'
+   + '</div>'
+   + '<div class="row" style="gap:8px">'
+   +   '<button type="button" class="btn btn-sm '+(f.idType==="sa_id"?"btn-gold":"btn-ghost")+'" data-famid="'+i+'" data-t="sa_id">South African ID</button>'
+   +   '<button type="button" class="btn btn-sm '+(f.idType==="passport"?"btn-gold":"btn-ghost")+'" data-famid="'+i+'" data-t="passport">Passport</button>'
+   + '</div>'
+   + '<div class="grid c2" style="gap:14px">'
+   +   '<label class="f">'+(f.idType==="passport"?"Passport number *":"ID number *")
+   +     '<span class="hint">'+(f.idType==="passport"?"As printed":"13 digits, checked against the date of birth")+'</span>'
+   +     '<input class="i num" data-ff="idNum" value="'+h(f.idNum)+'"></label>'
+   +   (f.idType==="passport"
+       ? '<label class="f">Country of issue *<input class="i" data-ff="passportCountry" value="'+h(f.passportCountry)+'"></label>'
+       : '<label class="f">Relationship<span class="hint">Optional — e.g. daughter</span>'
+         + '<input class="i" data-ff="relationship" value="'+h(f.relationship)+'"></label>')
+   + '</div>'
+   + (f.idType==="passport"
+       ? '<label class="f">Relationship<span class="hint">Optional</span><input class="i" data-ff="relationship" value="'+h(f.relationship)+'"></label>'
+       : '')
+   + '<label class="opt"><input type="checkbox" data-ff="lic"'+(f.lic?" checked":"")+'>'
+   +   '<span style="flex:1"><span class="ot">ASA licence for '+(f.first? h(f.first) : "this person")+'</span>'
+   +   '<span class="os">Needed to run any official WPA or ASA race'
+   +   (f.dob ? ' — '+(jun?"junior":"adult")+' rate, '+rands(price/100) : '')
+   +   '.</span></span></label>'
+   + '<div class="note" data-famerr="'+i+'" hidden style="border-left-color:var(--crit)"></div>'
+   + '</div>';
+}
+
+function renderFam(){
+  el("famList").innerHTML = house.map(function(_,i){ return famRow(i); }).join("");
+  el("famJunior").hidden = !house.some(function(f){ return f.lic && famIsJunior(f.dob); });
+  renderSummary();
+}
+
+function blankFamily(){
+  return { first:"", last:"", dob:"", gender:"", idType:"sa_id", idNum:"",
+           passportCountry:"", relationship:"", lic:false };
+}
+
+el("famAdd").addEventListener("click", function(){
+  if (house.length >= 10) return;
+  house.push(blankFamily());
+  renderFam();
+});
+
+el("famList").addEventListener("click", function(e){
+  var del = e.target.closest("[data-famdel]");
+  if (del) { house.splice(Number(del.dataset.famdel), 1); renderFam(); return; }
+  var idb = e.target.closest("[data-famid]");
+  if (idb) { house[Number(idb.dataset.famid)].idType = idb.dataset.t; renderFam(); }
+});
+
+el("famList").addEventListener("input", function(e){
+  var card = e.target.closest("[data-fi]"); if (!card) return;
+  var f = house[Number(card.dataset.fi)]; if (!f) return;
+  var k = e.target.dataset.ff;
+  if (k === "lic") { f.lic = e.target.checked; renderFam(); return; }
+  if (k === "first") f.first = e.target.value;
+  if (k === "last") f.last = e.target.value;
+  if (k === "idNum") f.idNum = e.target.value;
+  if (k === "passportCountry") f.passportCountry = e.target.value;
+  if (k === "relationship") f.relationship = e.target.value;
+  if (k === "dob") { f.dob = e.target.value; renderFam(); return; }
+  renderSummary();
+});
+
+el("famList").addEventListener("change", function(e){
+  var card = e.target.closest("[data-fi]"); if (!card) return;
+  var f = house[Number(card.dataset.fi)]; if (!f) return;
+  if (e.target.dataset.ff === "gender") { f.gender = e.target.value; }
+});
+
+/* Mirrors the server's check so a mistyped ID is caught before payment. */
+function famProblem(){
+  for (var i = 0; i < house.length; i++) {
+    var f = house[i], who = f.first || ("family member " + (i+1));
+    if (!f.first || !f.last) return [i, "Please give a first name and surname for family member " + (i+1) + "."];
+    if (!f.dob) return [i, "Please give a date of birth for " + who + "."];
+    if (!f.gender) return [i, "Please say how gender should be recorded for " + who + "."];
+    if (f.idType === "sa_id") {
+      var idv = f.idNum.replace(/\s/g,"");
+      if (!/^\d{13}$/.test(idv)) return [i, who + ": a South African ID number is 13 digits."];
+      if (!luhnOk(idv)) return [i, who + ": that ID number fails its check digit \u2014 please re-read it off the card."];
+      if (idv.slice(0,6) !== f.dob.slice(2,4) + f.dob.slice(5,7) + f.dob.slice(8,10)) {
+        return [i, who + ": the date inside that ID number doesn't match the date of birth given."];
+      }
+    } else {
+      if (f.idNum.replace(/\s/g,"").length < 5) return [i, "Please give a passport number for " + who + "."];
+      if (!f.passportCountry) return [i, "Please give the issuing country for " + who + "'s passport."];
+    }
+  }
+  return null;
+}
+
+function showFamProblem(){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-famerr]"), function(n){ n.hidden = true; });
+  var p = famProblem();
+  if (!p) return false;
+  var box = document.querySelector('[data-famerr="'+p[0]+'"]');
+  if (box) { box.innerHTML = "<span>"+h(p[1])+"</span>"; box.hidden = false;
+             box.scrollIntoView({behavior:"smooth", block:"center"}); }
+  return true;
+}
+
+function familyPayload(){
+  return house.map(function(f){
+    return { firstName:f.first.trim(), lastName:f.last.trim(), dateOfBirth:f.dob,
+             gender:f.gender, idType:f.idType, idNumber:f.idNum.replace(/\s/g,""),
+             passportCountry:f.passportCountry.trim(), relationship:f.relationship.trim(),
+             wantsAsaLicence:!!f.lic };
+  });
+}
+
 function renderJoinStep(){
   Array.prototype.forEach.call(document.querySelectorAll(".jstep"),function(n){
     n.hidden = Number(n.dataset.js)!==jStep;
@@ -1653,6 +1828,10 @@ function renderJoinStep(){
     n.classList.toggle("done",k<jStep);
   });
   syncSteps("joinSteps");
+  var isFamily = decideCategory().code === "family";
+  el("famWrap").hidden = !isFamily;
+  if (isFamily && !house.length) { house.push(blankFamily()); renderFam(); }
+
   el("jBack").disabled = jStep<=1;
   el("joinNav").hidden = jStep===4;
   var r=lineRows();
@@ -1797,6 +1976,11 @@ function stepProblem(){
     if(!el("jEmg").value.trim())    return "Please give an emergency contact name.";
     if(!el("jEmgNum").value.trim()) return "Please give the emergency contact's number.";
     if(!el("cbConsent").checked)   return "Please tick the box agreeing to the club holding your details. Open the notice if you want to read it first.";
+    if(decideCategory().code==="family"){
+      if(!house.length) return "A family membership covers your household — please add the family members it covers.";
+      var fp = famProblem();
+      if(fp){ showFamProblem(); return fp[1]; }   // highlighted on the row too
+    }
   }
   return null;
 }
@@ -1826,6 +2010,7 @@ el("jNext").addEventListener("click",function(){
     passportCountry:el("jPassCountry").value.trim(),
     memberEmail:el("jMemberEmail").value.trim(),
     categoryCode:pick.code, wantsAsaLicence:wantsLicence(), wantsKit:ans.kit,
+    familyMembers: pick.code==="family" ? familyPayload() : [],
     method:ans.method, consentPopia:true, consentMarketing:el("cbMarketing").checked
   })}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
     .then(function(res){
