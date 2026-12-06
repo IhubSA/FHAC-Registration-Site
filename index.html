@@ -234,6 +234,7 @@ nav.main button[aria-current="page"]{color:var(--gold);background:var(--gold-sof
 /* list rows */
 .lrow{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line1)}
 .lrow:last-child{border-bottom:0}
+.lrow > span[style*="flex:1"]{min-width:0}
 .lrow .t{font-weight:600;font-size:14.5px}
 .lrow .s{font-size:12.5px;color:var(--mute)}
 
@@ -436,10 +437,10 @@ footer.site a:hover{color:var(--gold)}
       <div class="panel pad stack g16">
         <div class="row" style="justify-content:space-between">
           <div>
-            <div class="eyebrow m">Wednesday 23 September</div>
+            <div class="eyebrow m" id="ttDate">Wednesday</div>
             <div class="d4" style="margin-top:6px">Time trial</div>
           </div>
-          <span class="chip good"><span class="dot"></span>On tonight</span>
+          <span class="chip" id="ttChip"></span>
         </div>
         <hr class="hr">
         <div>
@@ -451,15 +452,17 @@ footer.site a:hover{color:var(--gold)}
           <div class="lrow">
             <span class="num" style="color:var(--gold);font-weight:600;width:52px">18:15</span>
             <span style="flex:1"><span class="t">Adult time trial</span><br><span class="s">Pick your distance at the start line</span></span>
-            <span class="row" style="gap:5px"><span class="chip">3 km</span><span class="chip">5 km</span><span class="chip">8 km</span></span>
+            <span class="row" style="gap:5px;flex-wrap:wrap;justify-content:flex-end"><span class="chip">3 km</span><span class="chip">5 km</span><span class="chip">8 km</span></span>
           </div>
           <div class="lrow">
-            <span class="num" style="color:var(--mute);font-weight:600;width:52px">Sat</span>
-            <span style="flex:1"><span class="t">Long run &mdash; Silvermine</span><br><span class="s">17 km, meet 06:00 at the clubhouse</span></span>
+            <span class="num" style="color:var(--mute);font-weight:600;width:52px" id="satDay">Sat</span>
+            <span style="flex:1"><span class="t">Saturday long run</span><br><span class="s">13 to 20&nbsp;km. The route rotates through the valley &mdash; it&rsquo;s announced during the week.</span></span>
             <span class="chip mute">Social</span>
           </div>
         </div>
-        <div class="note">Time trial results feed straight into your <b style="color:var(--gold)">club standards</b> tally &mdash; you can see where you stand in the members' portal the next morning.</div>
+        <div class="note"><span>Wednesday evenings are how most members chase their
+          <a href="#" data-go="about" style="color:var(--gold);font-weight:600">club standards</a> &mdash;
+          have a look at what each one asks for.</span></div>
       </div>
     </div>
   </div></section>
@@ -1670,6 +1673,54 @@ function renderLicenceNote(){
     +'Without a licence you cannot enter official road, trail, track or cross-country races.'
     +'</span></div>';
 }
+
+/* ───── this week at the club ─────
+   The date and the "on tonight" badge used to be typed in, so the card
+   claimed a Wednesday in September for the rest of time. Both are worked
+   out from the browser's clock instead. Juniors go at 17:30, so the badge
+   stops calling it tonight once the evening is over. */
+(function liveTimeTrial(){
+  var dateEl = el("ttDate"), chipEl = el("ttChip"), satEl = el("satDay");
+  if(!dateEl || !chipEl) return;
+
+  var MONTHS = ["January","February","March","April","May","June",
+                "July","August","September","October","November","December"];
+
+  function nextDow(from, dow){            // 0 = Sunday … 3 = Wednesday, 6 = Saturday
+    var d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+    d.setDate(d.getDate() + ((dow - d.getDay() + 7) % 7));
+    return d;
+  }
+
+  function paint(){
+    var now = new Date();
+    var isWed = now.getDay() === 3;
+    // The last runners are usually done well before 20:00.
+    var stillTonight = isWed && (now.getHours() < 20);
+
+    var wed = stillTonight ? now : nextDow(new Date(now.getTime() + 86400000), 3);
+    dateEl.textContent = "Wednesday " + wed.getDate() + " " + MONTHS[wed.getMonth()];
+
+    if(stillTonight){
+      chipEl.className = "chip good";
+      chipEl.innerHTML = '<span class="dot"></span>On tonight';
+    } else {
+      var days = Math.round((wed - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+      chipEl.className = "chip";
+      chipEl.textContent = days === 1 ? "Tomorrow" : "In " + days + " days";
+    }
+
+    if(satEl){
+      var sat = nextDow(now, 6);
+      satEl.textContent = (sat.getDate() === now.getDate() && sat.getMonth() === now.getMonth())
+        ? "Today" : "Sat " + sat.getDate();
+    }
+  }
+
+  paint();
+  // A tab left open overnight should not keep insisting it is still Wednesday.
+  setInterval(paint, 15 * 60 * 1000);
+})();
 
 /* ───── the rest of the household (family membership only) ─────
    ASA registers people individually, so each person carries their own
