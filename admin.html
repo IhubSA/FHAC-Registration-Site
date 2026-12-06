@@ -858,7 +858,12 @@ el("whList").addEventListener("click", async function () {
     + '<p class="muted" style="font-size:12.5px;margin:10px 0 6px">Pointing at this club’s endpoint:</p>'
     + (mine.length
         ? '<ul style="margin:0 0 10px;padding-left:18px;font-size:13px">'
-          + mine.map(function (w) { return "<li>" + h(w.name || "unnamed") + " · created " + h(w.createdAt || "?") + "</li>"; }).join("")
+          + mine.map(function (w) {
+              // Yoco does not always return a creation date; a bare "?" is worse than nothing.
+              return "<li>" + h(w.name || "unnamed")
+                + (w.createdAt ? " · created " + h(String(w.createdAt).slice(0, 10)) : "")
+                + "</li>";
+            }).join("")
           + "</ul>"
         : '<p class="muted" style="font-size:13px">none</p>')
     + (others.length
