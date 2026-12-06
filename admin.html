@@ -88,6 +88,16 @@ tbody tr:hover{background:var(--ink3)}
 .chip.crit{background:#FF5C571F;color:var(--crit)}
 .chip.gold{background:#F2CE0022;color:var(--gold)}
 .chip.mute{background:#1F2939;color:var(--mute)}
+.linky{background:none;border:0;color:var(--gold);font:inherit;font-size:13.5px;cursor:pointer;
+       padding:4px 0;text-decoration:underline;text-underline-offset:3px;align-self:center}
+.linky:hover{filter:brightness(1.15)}
+input.code{font-family:"IBM Plex Mono",monospace;font-size:26px;letter-spacing:12px;text-align:center;
+           padding-left:12px}
+/* Row-level actions a viewer must not be offered. */
+body.read-only [data-enq],
+body.read-only [data-del],
+body.read-only [data-confirm],
+body.read-only [data-asa]{display:none !important}
 /* Touch devices: give every control a finger-sized target, per the 44px
    guideline. Only on coarse pointers, so mouse layouts are untouched. */
 @media (pointer:coarse){
@@ -145,11 +155,42 @@ tbody tr:hover{background:var(--ink3)}
     <p class="muted" style="font-size:13.5px;margin:0 0 20px">
       This page holds members' personal details. Only committee accounts can open it.</p>
 
-    <div style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;flex-direction:column;gap:14px" id="signInForm">
       <label class="f" for="gEmail">Email<input class="i" id="gEmail" type="email" autocomplete="username"></label>
       <label class="f" for="gPass">Password<input class="i" id="gPass" type="password" autocomplete="current-password"></label>
       <button class="btn" id="gBtn" style="justify-content:center">Sign in</button>
       <div class="note crit" id="gErr" hidden></div>
+      <button class="linky" id="forgotBtn" type="button">Forgotten your password?</button>
+    </div>
+
+    <!-- step 1: ask for the address -->
+    <div style="display:flex;flex-direction:column;gap:14px" id="resetAsk" hidden>
+      <h2 style="font-size:17px;margin:0">Reset your password</h2>
+      <p class="muted" style="font-size:13.5px;margin:0">
+        We'll email you a six-digit code. It lasts ten minutes.</p>
+      <label class="f" for="rEmail">Email<input class="i" id="rEmail" type="email" autocomplete="username"></label>
+      <button class="btn" id="rSend" style="justify-content:center">Email me a code</button>
+      <div class="note crit" id="rAskErr" hidden></div>
+      <button class="linky" id="rBackToSignIn" type="button">Back to sign in</button>
+    </div>
+
+    <!-- step 2: code and new password -->
+    <div style="display:flex;flex-direction:column;gap:14px" id="resetCode" hidden>
+      <h2 style="font-size:17px;margin:0">Enter the code</h2>
+      <p class="muted" style="font-size:13.5px;margin:0" id="rSentTo"></p>
+      <label class="f" for="rCode">Six-digit code
+        <input class="i code" id="rCode" inputmode="numeric" autocomplete="one-time-code"
+               maxlength="6" placeholder="000000"></label>
+      <label class="f" for="rPass1">New password
+        <input class="i" id="rPass1" type="password" autocomplete="new-password"></label>
+      <label class="f" for="rPass2">New password again
+        <input class="i" id="rPass2" type="password" autocomplete="new-password"></label>
+      <p class="muted" style="font-size:12.5px;margin:0">At least 10 characters. A short phrase you can
+        remember beats something clever you can't.</p>
+      <button class="btn" id="rSave" style="justify-content:center">Set my password</button>
+      <div class="note crit" id="rCodeErr" hidden></div>
+      <div class="note good" id="rDone" hidden><span>Password changed. Signing you in…</span></div>
+      <button class="linky" id="rResend" type="button">Send a new code</button>
     </div>
   </div>
 </div>
@@ -172,6 +213,7 @@ tbody tr:hover{background:var(--ink3)}
       <button class="tb on" data-tab="members" role="tab">Membership</button>
       <button class="tb" data-tab="results" role="tab">Results</button>
       <button class="tb" data-tab="enquiries" role="tab">Enquiries <span class="chip crit" id="enqBadge" hidden style="margin-left:6px">0</span></button>
+      <button class="tb" data-tab="users" role="tab" id="usersTab" hidden>Users</button>
     </div>
 
   <section id="tab-members">
@@ -358,6 +400,47 @@ tbody tr:hover{background:var(--ink3)}
 
     <div id="enqList"></div>
   </section>
+
+  <!-- ═══════════ USERS ═══════════ -->
+  <section id="tab-users" hidden>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <p class="eyebrow">Committee</p>
+        <h1 style="margin-top:6px">Users and access</h1>
+        <p class="muted" style="font-size:13.5px;margin:6px 0 0;max-width:64ch">
+          Who can sign in to this console, and what they may do. Adding someone emails them a
+          link to set their own password — nobody here ever sees or sets it.
+        </p>
+      </div>
+      <button class="btn sm" id="addUserBtn">Add a user</button>
+    </div>
+
+    <div class="panel pad" id="addUserForm" hidden style="margin-bottom:18px">
+      <h2 style="font-size:17px;margin:0 0 14px">Add a committee user</h2>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <label class="fl">Full name<input class="i" id="auName" placeholder="Andre Blom"></label>
+        <label class="fl">Email<input class="i" id="auEmail" type="email" placeholder="name@fishhoekac.com"></label>
+        <label class="fl">Position on the committee<input class="i" id="auRole" placeholder="Chairman"></label>
+        <label class="fl">Access
+          <select class="i" id="auAccess">
+            <option value="viewer">Read-only — can see and export, cannot change</option>
+            <option value="admin">Administrator — full edit, can manage users</option>
+          </select>
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn sm" id="auSave">Send the invitation</button>
+        <button class="btn ghost sm" id="auCancel">Cancel</button>
+      </div>
+      <p class="muted" id="auMsg" style="font-size:13px;margin:10px 0 0"></p>
+    </div>
+
+    <div class="tw"><table>
+      <thead><tr><th>Name</th><th>Email</th><th>Position</th><th>Access</th><th>Last signed in</th><th></th></tr></thead>
+      <tbody id="userRows"></tbody>
+    </table></div>
+    <p class="muted" id="userMsg" style="font-size:12.5px;margin-top:12px"></p>
+  </section>
   </main>
 </div>
 
@@ -388,6 +471,40 @@ function rands(cents) {
   return "R " + (cents / 100).toLocaleString("en-ZA", { minimumFractionDigits: 0 });
 }
 
+/* ─── access level ───
+   The database is what actually enforces this: a viewer's writes are refused
+   by restrictive RLS policies, and the EFT function checks separately. This
+   only stops the console offering buttons that would fail. */
+var canEdit = false;
+
+function applyAccess() {
+  var ut = el("usersTab");
+  if (ut) ut.hidden = !canEdit;
+  if (canEdit) return;
+
+  // Anything that changes data, hidden rather than left to fail.
+  ["newRaceBtn", "newRaceForm", "mAdd", "rdPublish", "rdDelete", "doImport", "cancelImport"]
+    .forEach(function (id) { var n = el(id); if (n) n.hidden = true; });
+
+  var upload = el("upFile");
+  if (upload) {
+    upload.disabled = true;
+    upload.closest(".panel").hidden = true;
+  }
+  var byHand = el("mAdd");
+  if (byHand && byHand.closest(".panel")) byHand.closest(".panel").hidden = true;
+
+  document.body.classList.add("read-only");
+
+  var banner = document.createElement("div");
+  banner.className = "note";
+  banner.style.cssText = "border-left-color:var(--gold);margin-bottom:20px";
+  banner.innerHTML = "<span><b style='color:var(--gold)'>Read-only access.</b> You can see everything here "
+    + "and export the lists, but changes are made by a committee administrator.</span>";
+  var main = document.querySelector("#app main");
+  if (main) main.insertBefore(banner, main.firstChild);
+}
+
 /* ─── tabs ─── */
 document.querySelectorAll(".tb").forEach(function (b) {
   b.addEventListener("click", function () {
@@ -395,8 +512,10 @@ document.querySelectorAll(".tb").forEach(function (b) {
     el("tab-members").hidden = b.dataset.tab !== "members";
     el("tab-results").hidden = b.dataset.tab !== "results";
     el("tab-enquiries").hidden = b.dataset.tab !== "enquiries";
+    el("tab-users").hidden = b.dataset.tab !== "users";
     if (b.dataset.tab === "results") loadRaces();
     if (b.dataset.tab === "enquiries") loadEnquiries();
+    if (b.dataset.tab === "users") loadUsers();
   });
 });
 
@@ -587,6 +706,147 @@ el("mAdd").addEventListener("click", async function () {
   el("mMsg").textContent = "Added.";
   ["mPos","mNo","mName","mClub","mCat","mCatPos","mTime"].forEach(function (i) { el(i).value = ""; });
   rdRows.push(r.data); paintResults();
+});
+
+/* ══════════════════ USERS ══════════════════
+   Everything here goes through the manage-committee function, which checks
+   the caller is an admin. Hiding the tab is a courtesy, not the control. */
+var FN_USERS = SB_URL + "/functions/v1/manage-committee";
+
+async function callUsers(payload) {
+  var session = (await sb.auth.getSession()).data.session;
+  if (!session) return { error: "Your session has expired. Please sign in again." };
+  try {
+    var r = await fetch(FN_USERS, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SB_KEY,
+        Authorization: "Bearer " + session.access_token,
+      },
+      body: JSON.stringify(payload),
+    });
+    var j = await r.json();
+    if (!r.ok || j.error) return { error: j.error || ("Request failed (" + r.status + ")") };
+    return j;
+  } catch (e) {
+    return { error: "Could not reach the server. Check your connection." };
+  }
+}
+
+function signedIn(iso) {
+  if (!iso) return '<span class="chip warn">Never</span>';
+  var d = new Date(iso);
+  return '<span class="muted">' + d.toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "2-digit" }) + "</span>";
+}
+
+async function loadUsers() {
+  el("userRows").innerHTML = '<tr><td colspan="6" class="muted" style="padding:22px;text-align:center">Loading…</td></tr>';
+  var res = await callUsers({ action: "list" });
+  if (res.error) {
+    el("userRows").innerHTML = '<tr><td colspan="6" class="muted" style="padding:22px;text-align:center">' + h(res.error) + "</td></tr>";
+    return;
+  }
+  var users = res.users || [];
+  var admins = users.filter(function (u) { return u.accessLevel === "admin"; }).length;
+
+  el("userRows").innerHTML = users.map(function (u) {
+    var lastAdmin = u.accessLevel === "admin" && admins === 1;
+    return "<tr>"
+      + "<td style='font-weight:600'>" + h(u.fullName || "—")
+      +   (u.isSelf ? ' <span class="chip">you</span>' : "") + "</td>"
+      + "<td class='muted'>" + h(u.email || "—") + "</td>"
+      + "<td>" + h(u.role || "—") + "</td>"
+      + "<td>" + (u.accessLevel === "admin"
+            ? '<span class="chip gold">Administrator</span>'
+            : '<span class="chip">Read-only</span>') + "</td>"
+      + "<td>" + signedIn(u.lastSignInAt) + "</td>"
+      + "<td style='text-align:right;white-space:nowrap'>"
+      +   (lastAdmin
+            ? '<span class="muted" style="font-size:12px">only administrator</span>'
+            : '<button class="btn ghost sm" data-access="' + u.userId + '" data-to="'
+              + (u.accessLevel === "admin" ? "viewer" : "admin") + '">'
+              + (u.accessLevel === "admin" ? "Make read-only" : "Make administrator") + "</button>"
+              + (u.isSelf ? ""
+                 : ' <button class="btn ghost sm" data-remove="' + u.userId
+                   + '" data-name="' + h(u.fullName || u.email || "") + '">Remove</button>'))
+      +   ' <button class="btn ghost sm" data-resend="' + h(u.email || "")
+      +     '" data-name="' + h(u.fullName || "") + '" data-role="' + h(u.role || "")
+      +     '" data-lvl="' + h(u.accessLevel) + '">Re-send invite</button>'
+      + "</td></tr>";
+  }).join("");
+
+  el("userMsg").textContent = users.length + " user" + (users.length === 1 ? "" : "s")
+    + " · " + admins + " administrator" + (admins === 1 ? "" : "s")
+    + ". Removing someone takes away console access; it does not delete their club membership.";
+}
+
+el("addUserBtn").addEventListener("click", function () {
+  el("addUserForm").hidden = !el("addUserForm").hidden;
+});
+el("auCancel").addEventListener("click", function () { el("addUserForm").hidden = true; });
+
+el("auSave").addEventListener("click", async function () {
+  var name = el("auName").value.trim();
+  var email = el("auEmail").value.trim();
+  if (!name)  { el("auMsg").textContent = "Please give the person's name."; return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) {
+    el("auMsg").textContent = "That email address doesn't look right."; return;
+  }
+  this.disabled = true;
+  el("auMsg").textContent = "Creating the login and sending the invitation…";
+
+  var res = await callUsers({
+    action: "invite", fullName: name, email: email,
+    role: el("auRole").value.trim(), accessLevel: el("auAccess").value,
+  });
+  this.disabled = false;
+
+  if (res.error) { el("auMsg").textContent = res.error; return; }
+  el("auMsg").textContent = res.emailed
+    ? "Done — " + email + " has been emailed a link to set their password."
+    : "Access granted, but the invitation email did not send. Use Re-send invite on their row to try again.";
+  ["auName", "auEmail", "auRole"].forEach(function (i) { el(i).value = ""; });
+  await loadUsers();
+});
+
+el("userRows").addEventListener("click", async function (e) {
+  var acc = e.target.closest("[data-access]");
+  var rem = e.target.closest("[data-remove]");
+
+  if (acc) {
+    acc.disabled = true;
+    var r = await callUsers({ action: "set_access", userId: acc.dataset.access, accessLevel: acc.dataset.to });
+    if (r.error) { alert(r.error); acc.disabled = false; return; }
+    await loadUsers();
+    return;
+  }
+
+  var rs = e.target.closest("[data-resend]");
+  if (rs) {
+    if (!rs.dataset.resend) { alert("That user has no email address on record."); return; }
+    rs.disabled = true;
+    var orig = rs.textContent;
+    rs.textContent = "Sending\u2026";
+    var r3 = await callUsers({
+      action: "invite", email: rs.dataset.resend, fullName: rs.dataset.name,
+      role: rs.dataset.role, accessLevel: rs.dataset.lvl,
+    });
+    rs.disabled = false; rs.textContent = orig;
+    alert(r3.error ? r3.error
+      : (r3.emailed ? "A fresh link has been emailed to " + rs.dataset.resend + "."
+                    : "The email did not send. Check the Resend dashboard."));
+    return;
+  }
+
+  if (rem) {
+    if (!confirm("Remove console access for " + (rem.dataset.name || "this user")
+                 + "?\n\nThey keep their club membership record; only their sign-in to this console goes away.")) return;
+    rem.disabled = true;
+    var r2 = await callUsers({ action: "remove", userId: rem.dataset.remove });
+    if (r2.error) { alert(r2.error); rem.disabled = false; return; }
+    await loadUsers();
+  }
 });
 
 /* ══════════════════ ENQUIRIES ══════════════════ */
@@ -815,6 +1075,117 @@ function day(ts) {
   return d.toLocaleDateString("en-ZA", { day: "2-digit", month: "short", year: "2-digit" });
 }
 
+/* ───────── password reset, by six-digit code ─────────
+   The function is public because someone who has forgotten their password
+   cannot be authenticated. It answers identically whether or not the address
+   exists, so this screen can never be used to discover who has an account. */
+var FN_RESET = SB_URL + "/functions/v1/password-reset";
+var resetEmail = "";
+
+function showPane(which) {
+  el("signInForm").hidden = which !== "signin";
+  el("resetAsk").hidden   = which !== "ask";
+  el("resetCode").hidden  = which !== "code";
+  ["gErr", "rAskErr", "rCodeErr", "rDone"].forEach(function (i) { el(i).hidden = true; });
+}
+
+function paneError(id, msg) {
+  var n = el(id); n.textContent = msg; n.hidden = false;
+}
+
+async function callReset(payload) {
+  try {
+    var r = await fetch(FN_RESET, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+      body: JSON.stringify(payload),
+    });
+    var j = await r.json();
+    if (!r.ok || j.error) return { error: j.error || ("Request failed (" + r.status + ")") };
+    return j;
+  } catch (e) {
+    return { error: "Could not reach the server. Check your connection and try again." };
+  }
+}
+
+el("forgotBtn").addEventListener("click", function () {
+  el("rEmail").value = el("gEmail").value.trim();
+  showPane("ask");
+  el("rEmail").focus();
+});
+el("rBackToSignIn").addEventListener("click", function () { showPane("signin"); });
+
+async function requestCode(btn, errPane) {
+  var email = el("rEmail").value.trim() || resetEmail;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) {
+    paneError(errPane, "That email address doesn't look right."); return false;
+  }
+  btn.disabled = true;
+  var label = btn.textContent;
+  btn.textContent = "Sending…";
+  var res = await callReset({ action: "request", email: email });
+  btn.disabled = false; btn.textContent = label;
+  if (res.error) { paneError(errPane, res.error); return false; }
+  resetEmail = email;
+  return true;
+}
+
+el("rSend").addEventListener("click", async function () {
+  if (!(await requestCode(this, "rAskErr"))) return;
+  // Deliberately the same message whether or not that address has a login.
+  el("rSentTo").textContent = "If " + resetEmail + " has a committee login, a code is on its way. "
+    + "It expires in ten minutes.";
+  showPane("code");
+  el("rCode").focus();
+});
+
+el("rResend").addEventListener("click", async function () {
+  el("rCodeErr").hidden = true;
+  if (await requestCode(this, "rCodeErr")) {
+    paneError("rCodeErr", "");
+    el("rCodeErr").hidden = true;
+    el("rSentTo").textContent = "A new code has been sent to " + resetEmail + ".";
+    el("rCode").value = "";
+    el("rCode").focus();
+  }
+});
+
+el("rCode").addEventListener("input", function () {
+  this.value = this.value.replace(/\D/g, "").slice(0, 6);
+});
+
+el("rSave").addEventListener("click", async function () {
+  el("rCodeErr").hidden = true;
+  var code = el("rCode").value.replace(/\D/g, "");
+  var p1 = el("rPass1").value, p2 = el("rPass2").value;
+
+  if (code.length !== 6)  { paneError("rCodeErr", "The code is six digits."); return; }
+  if (p1.length < 10)     { paneError("rCodeErr", "Please choose a password of at least 10 characters."); return; }
+  if (p1 !== p2)          { paneError("rCodeErr", "Those two passwords don't match."); return; }
+
+  this.disabled = true;
+  this.textContent = "Setting it…";
+  var res = await callReset({ action: "verify", email: resetEmail, code: code, password: p1 });
+  this.disabled = false;
+  this.textContent = "Set my password";
+
+  if (res.error) { paneError("rCodeErr", res.error); return; }
+
+  el("rDone").hidden = false;
+
+  // Straight in, rather than making them type it again.
+  var signedIn = await sb.auth.signInWithPassword({ email: resetEmail, password: p1 });
+  ["rCode", "rPass1", "rPass2"].forEach(function (i) { el(i).value = ""; });
+
+  if (signedIn.error) {
+    showPane("signin");
+    gateError("Your password was changed. Please sign in with it.");
+    el("gEmail").value = resetEmail;
+    return;
+  }
+  await start();
+});
+
 /* ───────── sign in ───────── */
 
 function gateError(msg) {
@@ -861,16 +1232,21 @@ async function start() {
   // RLS decides what this account can see. A signed-in person who is not on
   // committee_members simply gets nothing back, so the check is the database's
   // rather than this page's.
-  var me = await sb.from("committee_members").select("full_name, role").maybeSingle();
+  var me = await sb.from("committee_members").select("full_name, role, access_level").maybeSingle();
   if (me.error || !me.data) {
     await sb.auth.signOut();
     gateError("That account is signed in, but it is not on the committee list. Ask for it to be added.");
     return;
   }
 
+  canEdit = me.data.access_level === "admin";
+
   el("gate").hidden = true;
   el("app").hidden = false;
-  el("who").textContent = (me.data.full_name || user.email) + (me.data.role ? " · " + me.data.role : "");
+  el("who").textContent = (me.data.full_name || user.email)
+    + (me.data.role ? " · " + me.data.role : "")
+    + (canEdit ? "" : " · read-only");
+  applyAccess();
   await load();
 }
 
@@ -1064,12 +1440,14 @@ function openMember(id) {
     + "</div>"
     + '<div class="panel pad">'
     + "<h3 style='margin-bottom:10px'>ASA licence number</h3>"
-    + "<p class='muted' style='font-size:13px;margin:0 0 12px'>Record it once they have collected it, so the "
-    + "outstanding list stays meaningful.</p>"
-    + '<div style="display:flex;gap:8px">'
-    + '<input class="i num" id="asaIn" placeholder="e.g. 24 118 907" value="' + h(x.asa_licence_number || "") + '">'
-    + '<button class="btn" id="asaSave">Save</button></div>'
-    + '<div class="note good" id="asaOk" hidden><span>Saved.</span></div>'
+    + (canEdit
+        ? "<p class='muted' style='font-size:13px;margin:0 0 12px'>Record it once they have collected it, so the "
+          + "outstanding list stays meaningful.</p>"
+          + '<div style="display:flex;gap:8px">'
+          + '<input class="i num" id="asaIn" placeholder="e.g. 24 118 907" value="' + h(x.asa_licence_number || "") + '">'
+          + '<button class="btn" id="asaSave">Save</button></div>'
+          + '<div class="note good" id="asaOk" hidden><span>Saved.</span></div>'
+        : '<p class="num" style="font-size:17px;margin:0">' + h(x.asa_licence_number || "Not recorded yet") + "</p>")
     + "</div>"
     + "<p class='muted' style='font-size:12px;margin-top:18px'>The ID number is shown masked. The full number is "
     + "in the database and deliberately not displayed here.</p>";
@@ -1077,7 +1455,7 @@ function openMember(id) {
   el("drawer").hidden = false;
   document.body.style.overflow = "hidden";
   el("closeSheet").addEventListener("click", closeDrawer);
-  el("asaSave").addEventListener("click", async function () {
+  if (canEdit) el("asaSave").addEventListener("click", async function () {
     var v = el("asaIn").value.trim();
     var up = await sb.from("members").update({
       asa_licence_number: v || null,
