@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Add your family — Fish Hoek AC</title>
+<link rel="icon" href="images/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" sizes="180x180" href="images/favicon-180.png">
+<meta name="theme-color" content="#0A0D13">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;
+  --ink:#0A0D13;--ink2:#111825;--ink3:#18202F;--ink4:#1F2939;
+  --line:#263144;--line2:#31405A;
+  --gold:#F2CE00;--chalk:#EDEFF4;--mute:#8D97AB;--mute2:#5F6B80;
+  --good:#3DD68C;--warn:#F5A524;--crit:#FF5C57}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--chalk);
+     font:16px/1.65 "IBM Plex Sans",system-ui,sans-serif;padding:24px 16px 60px}
+.wrap{max-width:720px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:26px}
+.brand span b{font-family:"Big Shoulders Display",sans-serif;font-size:19px;text-transform:uppercase}
+.brand span small{display:block;font-family:"IBM Plex Mono",monospace;font-size:8.5px;
+                  letter-spacing:.18em;color:var(--mute);margin-top:3px}
+h1{font-family:"Big Shoulders Display",Arial Narrow,sans-serif;font-weight:800;text-transform:uppercase;
+   font-size:clamp(28px,6vw,40px);line-height:.96;margin:0 0 12px}
+h2{font-size:17px;margin:0 0 12px}
+p{margin:0 0 14px}
+.muted{color:var(--mute)}
+.panel{background:var(--ink2);border:1px solid var(--line);border-radius:10px}
+.pad{padding:clamp(16px,3vw,22px)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:#AEB7C6}
+label.f .hint{font-weight:400;color:var(--mute);font-size:12px}
+.i{background:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:12px 13px;
+   color:var(--chalk);font:inherit;font-size:16px;width:100%}
+.i:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.num{font-family:"IBM Plex Mono",monospace}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:8px;
+     padding:13px 20px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;
+     background:var(--gold);color:#0A0D13}
+.btn.ghost{background:transparent;color:var(--chalk);box-shadow:inset 0 0 0 1px var(--line2)}
+.btn.sm{padding:8px 13px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.opt{display:flex;gap:11px;align-items:flex-start;background:var(--ink3);border:1px solid var(--line);
+     border-radius:9px;padding:13px 15px;cursor:pointer}
+.opt input{margin-top:3px;accent-color:var(--gold);width:17px;height:17px;flex:0 0 auto}
+.opt .ot{display:block;font-weight:600;font-size:14.5px}
+.opt .os{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+.note{background:var(--ink3);border-left:3px solid var(--gold);border-radius:8px;
+      padding:13px 15px;font-size:14px;color:#C3CAD7;margin:0 0 16px}
+.note.bad{border-left-color:var(--crit)}
+.note.good{border-left-color:var(--good)}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.16em;
+         text-transform:uppercase;color:var(--gold);margin:0 0 6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+@media (pointer:coarse){.btn{min-height:44px}.i{min-height:44px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <img src="images/crest.png" alt="Fish Hoek Athletic Club crest" width="25" height="35"
+         style="height:35px;width:auto;display:block">
+    <span><b>Fish Hoek AC</b><small>Family membership</small></span>
+  </div>
+
+  <div id="loading"><p class="muted">Checking your link&hellip;</p></div>
+
+  <div id="bad" hidden>
+    <h1>That link isn&rsquo;t working</h1>
+    <div class="note bad" id="badMsg"><span></span></div>
+    <p class="muted">Links expire after a couple of months. Email
+      <a href="mailto:membership@fishhoekac.com" style="color:var(--gold)">membership@fishhoekac.com</a>
+      and we&rsquo;ll send a fresh one.</p>
+  </div>
+
+  <div id="form" hidden>
+    <p class="eyebrow" id="who"></p>
+    <h1>Who does your<br>membership cover?</h1>
+    <p class="muted" style="max-width:62ch">Your family membership covers your household, but Athletics South
+      Africa registers people individually rather than by household. To enter anyone in an official race we
+      need their own details.</p>
+
+    <div class="note"><span><b style="color:var(--gold)">Nothing to pay here.</b> You have already paid your
+      membership. If someone needs an ASA licence you can flag it below and the membership secretary will
+      come back to you about the cost before anything is registered.</span></div>
+
+    <div id="list"></div>
+
+    <button type="button" class="btn ghost sm" id="add">+ Add another person</button>
+
+    <div class="note" id="juniorNote" hidden style="margin-top:16px"><span><b style="color:var(--gold)">Juniors
+      born 2008 or later</b> who need a licence also need a birth certificate emailed to
+      <a href="mailto:membership@fishhoekac.com" style="color:var(--gold)">membership@fishhoekac.com</a>.</span></div>
+
+    <hr>
+    <div class="note bad" id="err" hidden><span></span></div>
+    <button class="btn" id="save" style="width:100%">Save my family</button>
+    <p class="muted" style="font-size:12.5px;margin-top:14px">We hold these details to register members with
+      ASA and to contact you about club matters. They are not shared or published. You can ask us to correct
+      or remove them at any time by emailing the membership secretary.</p>
+  </div>
+
+  <div id="done" hidden>
+    <h1>Thank you</h1>
+    <div class="note good" id="doneMsg"><span></span></div>
+    <p class="muted">We&rsquo;ve emailed you a copy of what we recorded. If anything is wrong, just reply to
+      that email.</p>
+    <p><a href="index.html" style="color:var(--gold)">Back to the club</a></p>
+  </div>
+
+</div>
+
+<script>
+(function () {
+"use strict";
+
+var SB_URL = "https://wxuekqskxolgmqadvswv.supabase.co";
+var SB_KEY = "sb_publishable_k7q5WO5_PTYE9H2wA7gG7w_5l-29SoO";
+var FN = SB_URL + "/functions/v1/household";
+
+var el = function (id) { return document.getElementById(id); };
+function h(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+var token = new URLSearchParams(location.search).get("t") || "";
+var people = [];
+
+function blank() {
+  return { firstName:"", lastName:"", dateOfBirth:"", gender:"", idType:"sa_id",
+           idNumber:"", passportCountry:"", relationship:"", wantsAsaLicence:false };
+}
+
+function isJunior(dob){ return dob ? Number(dob.slice(0,4)) >= 2008 : false; }
+
+function card(p, i) {
+  return '<div class="panel pad" style="margin-bottom:14px" data-i="' + i + '">'
+    + '<div class="row" style="margin-bottom:14px">'
+    +   '<span class="eyebrow" style="margin:0">Person ' + (i + 1) + '</span>'
+    +   (people.length > 1 ? '<button type="button" class="btn ghost sm" data-del="' + i + '">Remove</button>' : "")
+    + "</div>"
+    + '<div class="grid">'
+    +   '<label class="f">First name *<input class="i" data-k="firstName" value="' + h(p.firstName) + '"></label>'
+    +   '<label class="f">Surname *<input class="i" data-k="lastName" value="' + h(p.lastName) + '"></label>'
+    +   '<label class="f">Date of birth *<input class="i" type="date" data-k="dateOfBirth" value="' + h(p.dateOfBirth) + '"></label>'
+    +   '<label class="f">Gender *<span class="hint">ASA results are run in male and female categories</span>'
+    +     '<select class="i" data-k="gender">'
+    +       '<option value="">Choose…</option>'
+    +       '<option value="female"' + (p.gender === "female" ? " selected" : "") + ">Female</option>"
+    +       '<option value="male"' + (p.gender === "male" ? " selected" : "") + ">Male</option>"
+    +       '<option value="undisclosed"' + (p.gender === "undisclosed" ? " selected" : "") + ">Rather not say</option>"
+    +     "</select></label>"
+    + "</div>"
+    + '<div class="row" style="justify-content:flex-start;gap:8px;margin-top:14px">'
+    +   '<button type="button" class="btn sm' + (p.idType === "sa_id" ? "" : " ghost") + '" data-id="' + i + '" data-t="sa_id">South African ID</button>'
+    +   '<button type="button" class="btn sm' + (p.idType === "passport" ? "" : " ghost") + '" data-id="' + i + '" data-t="passport">Passport</button>'
+    + "</div>"
+    + '<div class="grid" style="margin-top:14px">'
+    +   '<label class="f">' + (p.idType === "passport" ? "Passport number *" : "ID number *")
+    +     '<span class="hint">' + (p.idType === "passport" ? "As printed" : "13 digits") + "</span>"
+    +     '<input class="i num" data-k="idNumber" inputmode="' + (p.idType === "passport" ? "text" : "numeric") + '" value="' + h(p.idNumber) + '"></label>'
+    +   (p.idType === "passport"
+        ? '<label class="f">Country of issue *<input class="i" data-k="passportCountry" value="' + h(p.passportCountry) + '"></label>'
+        : '<label class="f">Relationship<span class="hint">Optional — e.g. daughter</span><input class="i" data-k="relationship" value="' + h(p.relationship) + '"></label>')
+    + "</div>"
+    + (p.idType === "passport"
+        ? '<label class="f" style="margin-top:14px">Relationship<span class="hint">Optional</span><input class="i" data-k="relationship" value="' + h(p.relationship) + '"></label>'
+        : "")
+    + '<label class="opt" style="margin-top:14px"><input type="checkbox" data-k="wantsAsaLicence"' + (p.wantsAsaLicence ? " checked" : "") + ">"
+    +   '<span style="flex:1"><span class="ot">' + (p.firstName ? h(p.firstName) : "This person") + " needs an ASA licence</span>"
+    +   '<span class="os">Only if they will run official WPA or ASA races. The club will contact you about the cost '
+    +   (p.dateOfBirth ? "— " + (isJunior(p.dateOfBirth) ? "junior" : "adult") + " rate" : "")
+    +   ".</span></span></label>"
+    + "</div>";
+}
+
+function render() {
+  el("list").innerHTML = people.map(card).join("");
+  el("juniorNote").hidden = !people.some(function (p) { return p.wantsAsaLicence && isJunior(p.dateOfBirth); });
+}
+
+el("add").addEventListener("click", function () {
+  if (people.length >= 10) return;
+  people.push(blank());
+  render();
+});
+
+el("list").addEventListener("click", function (e) {
+  var d = e.target.closest("[data-del]");
+  if (d) { people.splice(Number(d.dataset.del), 1); if (!people.length) people.push(blank()); render(); return; }
+  var t = e.target.closest("[data-id]");
+  if (t) { people[Number(t.dataset.id)].idType = t.dataset.t; render(); }
+});
+
+el("list").addEventListener("input", function (e) {
+  var c = e.target.closest("[data-i]"); if (!c) return;
+  var p = people[Number(c.dataset.i)]; if (!p) return;
+  var k = e.target.dataset.k; if (!k) return;
+  if (k === "wantsAsaLicence") { p.wantsAsaLicence = e.target.checked; render(); return; }
+  p[k] = e.target.value;
+  if (k === "dateOfBirth" || k === "firstName") render();
+});
+
+el("list").addEventListener("change", function (e) {
+  var c = e.target.closest("[data-i]"); if (!c) return;
+  var p = people[Number(c.dataset.i)]; if (!p) return;
+  if (e.target.dataset.k === "gender") p.gender = e.target.value;
+});
+
+function luhnOk(id) {
+  var sum = 0, alt = false;
+  for (var i = id.length - 1; i >= 0; i--) {
+    var n = Number(id[i]);
+    if (alt) { n *= 2; if (n > 9) n -= 9; }
+    sum += n; alt = !alt;
+  }
+  return sum % 10 === 0;
+}
+
+/* Mirrors the server, so a typo is caught here rather than after a round trip. */
+function problem() {
+  for (var i = 0; i < people.length; i++) {
+    var p = people[i], who = p.firstName || ("person " + (i + 1));
+    if (!p.firstName || !p.lastName) return "Please give a first name and surname for person " + (i + 1) + ".";
+    if (!p.dateOfBirth) return "Please give a date of birth for " + who + ".";
+    if (!p.gender) return "Please say how gender should be recorded for " + who + ".";
+    var idv = (p.idNumber || "").replace(/\s/g, "");
+    if (p.idType === "sa_id") {
+      if (!/^\d{13}$/.test(idv)) return who + ": a South African ID number is 13 digits.";
+      if (!luhnOk(idv)) return who + ": that ID number fails its check digit — please re-read it off the card.";
+      if (idv.slice(0, 6) !== p.dateOfBirth.slice(2, 4) + p.dateOfBirth.slice(5, 7) + p.dateOfBirth.slice(8, 10)) {
+        return who + ": the date inside that ID number doesn't match the date of birth given.";
+      }
+    } else {
+      if (idv.length < 5) return "Please give a passport number for " + who + ".";
+      if (!p.passportCountry) return "Please give the issuing country for " + who + "'s passport.";
+    }
+  }
+  return null;
+}
+
+function showErr(msg) {
+  var n = el("err");
+  n.firstElementChild.textContent = msg;
+  n.hidden = false;
+  n.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+async function call(payload) {
+  try {
+    var r = await fetch(FN, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+      body: JSON.stringify(payload),
+    });
+    var j = await r.json();
+    if (!r.ok || j.error) return { error: j.error || "Something went wrong. Please try again." };
+    return j;
+  } catch (e) {
+    return { error: "Could not reach the club's system. Check your connection and try again." };
+  }
+}
+
+el("save").addEventListener("click", async function () {
+  el("err").hidden = true;
+  var p = problem();
+  if (p) { showErr(p); return; }
+
+  this.disabled = true;
+  this.textContent = "Saving…";
+  var res = await call({ action: "save", token: token, familyMembers: people });
+  this.disabled = false;
+  this.textContent = "Save my family";
+
+  if (res.error) { showErr(res.error); return; }
+
+  el("form").hidden = true;
+  el("doneMsg").firstElementChild.textContent =
+    res.saved + (res.saved === 1 ? " person" : " people") + " recorded against your membership."
+    + (res.licencesRequested
+        ? " We've noted " + res.licencesRequested + " licence request"
+          + (res.licencesRequested === 1 ? "" : "s") + " — the membership secretary will be in touch about the cost."
+        : "");
+  el("done").hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+(async function start() {
+  if (!token) {
+    el("loading").hidden = true;
+    el("badMsg").firstElementChild.textContent = "This page needs the link from your email.";
+    el("bad").hidden = false;
+    return;
+  }
+  var res = await call({ action: "load", token: token });
+  el("loading").hidden = true;
+
+  if (res.error) {
+    el("badMsg").firstElementChild.textContent = res.error;
+    el("bad").hidden = false;
+    return;
+  }
+
+  el("who").textContent = (res.member.familyName || (res.member.lastName + " family"))
+    + (res.member.clubYear ? " · " + res.member.clubYear : "");
+  people = (res.household && res.household.length) ? res.household : [blank()];
+  render();
+  el("form").hidden = false;
+})();
+
+})();
+</script>
+</body>
+</html>
