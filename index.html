@@ -99,6 +99,9 @@ nav.main button[aria-current="page"]{color:var(--gold);background:var(--gold-sof
 .btn:active{transform:translateY(1px)}
 .btn-gold{background:var(--gold);color:#0A0D13}
 .btn-gold:hover{filter:brightness(1.08)}
+/* A placeholder, not a button: PUFfeR entries are not open, so it must not
+   look clickable or lead anywhere. */
+.btn.is-off{opacity:.6;cursor:default;pointer-events:none;font-weight:500}
 .btn-ghost{background:transparent;color:var(--chalk);box-shadow:inset 0 0 0 1px var(--line2)}
 .btn-ghost:hover{background:var(--ink3)}
 .btn-sm{padding:8px 13px;font-size:13px}
@@ -355,7 +358,7 @@ footer.site a:hover{color:var(--gold)}
     <button data-go="volunteer">Volunteer</button>
     <button data-go="contact">Contact</button>
   </nav>
-  <a class="btn btn-gold" href="#" data-go="enter">Enter a race</a>
+  <a class="btn btn-gold" href="#" data-go="join">Join the club</a>
   <a class="btn btn-ghost" href="admin.html" style="margin-left:8px">Organiser</a>
   <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span></button>
 </div></header>
@@ -371,7 +374,7 @@ footer.site a:hover{color:var(--gold)}
     <button data-go="volunteer">Volunteer</button>
     <button data-go="contact">Contact</button>
   </nav>
-  <a class="btn btn-gold" href="#" data-go="enter">Enter a race</a>
+  <a class="btn btn-gold" href="#" data-go="join">Join the club</a>
   <a class="btn btn-ghost" href="admin.html" style="margin-top:10px">Organiser</a>
 </div>
 
@@ -387,8 +390,8 @@ footer.site a:hover{color:var(--gold)}
       <h1 class="d1">From the<br>valley to<br>the mountain</h1>
       <p class="lead">Since 1977 we've run the deep south &mdash; Wednesday time trials on Nelson Road, Saturday long runs over Ou Kaapse Weg, and a 65&nbsp;km ultra that starts at Cape Point and finishes on top of Table Mountain.</p>
       <div class="row cta">
-        <a class="btn btn-gold" href="#" data-go="enter">Enter PUFfeR 2027</a>
-        <a class="btn btn-ghost" href="#" data-go="join">Join the club</a>
+        <a class="btn btn-gold" href="#" data-go="join">Join the club</a>
+        <span class="btn btn-ghost is-off" aria-disabled="true">PUFfeR 2027 &mdash; date and details coming soon</span>
       </div>
     </div>
     <svg class="ridge" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-label="Elevation profile of the Peninsula Ultra Fun Run: rolling peninsula hills, the Constantiaberg climb, a drop to Constantia Nek, then the steep face of Table Mountain up to its flat plateau and Maclear's Beacon at 1086 metres, before the descent to the Waterfront">
@@ -483,15 +486,19 @@ footer.site a:hover{color:var(--gold)}
         <h2 class="d2">One system for<br>entries, results<br>and volunteers</h2>
         <p class="lead">Every FHAC event on one platform: runners enter and pay online, the organiser watches entries in real time, checkpoint volunteers book their own slot, and results go live the moment the last runner is off the mountain.</p>
         <div class="row" style="gap:10px">
-          <a class="btn btn-gold btn-sm" href="#" data-go="enter">Try the entry flow</a>
+          <a class="btn btn-ghost btn-sm" href="#" data-go="enter">See how entries will work</a>
           
         </div>
       </div>
-      <div class="grid c2" style="gap:14px">
-        <div class="tile accent"><div class="k">Entries &mdash; PUFfeR</div><div class="v num" style="color:var(--gold)">164<span style="font-size:20px;color:var(--mute2)">/180</span></div><div class="sub"><span class="chip warn">16 left</span></div></div>
-        <div class="tile"><div class="k">Paid in full</div><div class="v num">R 147k</div><div class="sub"><span style="color:var(--good)">&#9650; R 22k</span> this week</div></div>
-        <div class="tile"><div class="k">Checkpoint slots</div><div class="v num">78<span style="font-size:20px;color:var(--mute2)">/96</span></div><div class="sub">18 still to fill</div></div>
-        <div class="tile"><div class="k">Qualifiers verified</div><div class="v num">151</div><div class="sub">13 awaiting proof</div></div>
+      <div class="stack g12">
+        <div class="lrow"><span style="flex:1"><span class="t">Enter and pay online</span><br>
+          <span class="s">Card or EFT, with a reference the club can match to you.</span></span></div>
+        <div class="lrow"><span style="flex:1"><span class="t">The organiser sees entries as they come in</span><br>
+          <span class="s">Who has paid, who still owes, who needs a qualifier checked.</span></span></div>
+        <div class="lrow"><span style="flex:1"><span class="t">Volunteers book their own checkpoint</span><br>
+          <span class="s">No spreadsheet, no phoning round on the Friday night.</span></span></div>
+        <div class="lrow"><span style="flex:1"><span class="t">Results go up the same day</span><br>
+          <span class="s">Searchable by name, number or club, with category positions.</span></span></div>
       </div>
     </div>
   </div></section>
@@ -554,10 +561,10 @@ footer.site a:hover{color:var(--gold)}
         <div class="panel pad stack g12">
           <p class="eyebrow m">Committee</p>
           <div>
-            <div class="lrow"><span style="flex:1"><span class="t">Russell Mackintosh</span></span><span class="s">Chairman</span></div>
+            <div class="lrow"><span style="flex:1"><span class="t">Mark Jacobs</span></span><span class="s">Chairman</span></div>
             <div class="lrow"><span style="flex:1"><span class="t">Collette</span></span><span class="s">President</span></div>
-            <div class="lrow"><span style="flex:1"><span class="t">Moira Oliver</span></span><span class="s">Secretary</span></div>
-            <div class="lrow"><span style="flex:1"><span class="t">Max Brock</span></span><span class="s">Membership Secretary</span></div>
+            <div class="lrow"><span style="flex:1"><span class="t">Greta Brock</span></span><span class="s">Secretary</span></div>
+            <div class="lrow"><span style="flex:1"><span class="t">Max Brock</span></span><span class="s">Membership</span></div>
           </div>
           <p class="muted" style="font-size:12.5px">Plus coordinators for trail, long distance and short course.</p>
         </div>
@@ -1478,7 +1485,10 @@ el("raceLong").innerHTML=RACES.map(function(r){
    +'<div class="grid c4" style="gap:12px;margin-top:22px">'
    + r.facts.map(function(f){return '<div><div class="eyebrow m">'+h(f[0])+'</div><div class="num" style="font-size:19px;font-weight:600;margin-top:5px">'+h(f[1])+'</div></div>';}).join("")
    +'</div>'
-   +'<div class="row" style="gap:10px;margin-top:22px"><button class="btn btn-gold btn-sm" data-go="enter">Enter</button>'
+   +'<div class="row" style="gap:10px;margin-top:22px">'
+   + (r.id==="puffer"
+       ? '<span class="btn btn-ghost btn-sm is-off">Date and details coming soon</span>'
+       : '<button class="btn btn-ghost btn-sm" data-go="enter">Enter</button>')
    +'<button class="btn btn-ghost btn-sm" data-go="results">Past results</button></div>'
    +'</div></div>';
 }).join("");
