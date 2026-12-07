@@ -786,13 +786,17 @@ footer.site a:hover{color:var(--gold)}
             <div id="famWrap" hidden>
               <hr class="hr">
               <div class="stack g12">
-                <h3 class="d4">Who else is covered?</h3>
+                <h3 class="d4">Who does this membership cover?</h3>
                 <p class="muted" style="font-size:14px;max-width:70ch">
-                  A family membership covers your household. ASA registers people individually rather than
-                  by household, so each person needs their own details &mdash; and their own licence if they
-                  are going to run a WPA race.
+                  A family membership covers your whole household. ASA registers people individually rather
+                  than by household, so each person needs their own details &mdash; and their own licence if
+                  they are going to run a WPA race.
                 </p>
+                <div class="note" style="border-left-color:var(--gold)"><span><b style="color:var(--gold)">Add
+                  yourself to this list too.</b> Your own ASA licence is not included automatically &mdash;
+                  everyone who needs one, you included, has to be listed here and ticked below.</span></div>
                 <div id="famList"></div>
+                <div class="note" id="famSelfNote" hidden style="border-left-color:var(--warn)"><span></span></div>
                 <button type="button" class="btn btn-ghost btn-sm" id="famAdd" style="align-self:flex-start">
                   + Add a family member</button>
                 <div class="note" id="famJunior" hidden><span><b style="color:var(--gold)">Juniors born 2008
@@ -1750,7 +1754,7 @@ function famRow(i){
   var price = famLicencePrice(f.dob);
   return '<div class="panel pad stack g12" style="margin-bottom:12px" data-fi="'+i+'">'
    + '<div class="row" style="justify-content:space-between;align-items:center">'
-   +   '<span class="eyebrow m">Family member '+(i+1)+'</span>'
+   +   '<span class="eyebrow m">Person '+(i+1)+'</span>'
    +   '<button type="button" class="btn btn-ghost btn-sm" data-famdel="'+i+'">Remove</button>'
    + '</div>'
    + '<div class="grid c2" style="gap:14px">'
@@ -1792,7 +1796,33 @@ function famRow(i){
 function renderFam(){
   el("famList").innerHTML = house.map(function(_,i){ return famRow(i); }).join("");
   el("famJunior").hidden = !house.some(function(f){ return f.lic && famIsJunior(f.dob); });
+  checkSelfListed();
   renderSummary();
+}
+
+/* People assume a family membership covers their own licence. It does not: the
+   licence is per person and only the people listed here get one. This says so
+   out loud when their own ID number is not among them — matched on the number
+   rather than the name, so it is a fact and not a guess. */
+function checkSelfListed(){
+  var box = el("famSelfNote"); if(!box) return;
+  if(decideCategory().code !== "family"){ box.hidden = true; return; }
+
+  var mine = (el("jIdNum").value || "").replace(/\s/g,"");
+  var anyLicence = house.some(function(f){ return f.lic; });
+  var listed = mine && house.some(function(f){
+    return (f.idNum || "").replace(/\s/g,"") === mine;
+  });
+
+  if(!mine || listed){ box.hidden = true; return; }
+
+  box.querySelector("span").innerHTML = anyLicence
+    ? '<b style="color:var(--warn)">You are not on this list.</b> You have asked for a licence for '
+      + 'someone else, but not for yourself. If you are going to run a WPA race, add yourself as a '
+      + 'person above and tick the licence box — it is not included automatically.'
+    : '<b style="color:var(--warn)">You are not on this list.</b> That is fine if nobody else needs '
+      + 'registering, but if you are going to run a WPA race, add yourself above and tick the licence box.';
+  box.hidden = false;
 }
 
 function blankFamily(){
@@ -1967,6 +1997,9 @@ function checkIdField(){
   box.innerHTML='<div class="note good"><span>That ID number checks out.</span></div>';
 }
 el("jIdNum").addEventListener("input",checkIdField);
+// Their own ID is what decides whether they are already in the household list,
+// so the "you are not on this list" notice has to react to it too.
+el("jIdNum").addEventListener("input",function(){ try{ checkSelfListed(); }catch(e){} });
 
 el("idTypeRow").addEventListener("click",function(e){
   var b=e.target.closest("[data-idtype]"); if(!b) return;
