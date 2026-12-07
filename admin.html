@@ -103,6 +103,7 @@ input.code{font-family:"IBM Plex Mono",monospace;font-size:26px;letter-spacing:1
 body.read-only [data-enq],
 body.read-only [data-del],
 body.read-only [data-confirm],
+body.read-only [data-paylink],
 body.read-only [data-asa]{display:none !important}
 /* Touch devices: give every control a finger-sized target, per the 44px
    guideline. Only on coarse pointers, so mouse layouts are untouched. */
@@ -470,6 +471,7 @@ body.read-only [data-asa]{display:none !important}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn ghost sm" id="whList">Check what is registered</button>
         <button class="btn ghost sm" id="whFix">Replace with a single new one</button>
+        <button class="btn ghost sm" id="whPending">Did the pending ones actually pay?</button>
       </div>
       <div id="whOut" style="margin-top:14px"></div>
     </div>
@@ -844,6 +846,48 @@ async function callYoco(payload) {
 }
 
 function whSay(html) { el("whOut").innerHTML = html; }
+
+/* A payment sits at "pending" when no webhook arrived — which looks exactly the
+   same whether the member abandoned the card page or paid and the notification
+   was lost. Only Yoco can tell the two apart, so this asks them. */
+el("whPending").addEventListener("click", async function () {
+  this.disabled = true;
+  whSay('<p class="muted" style="font-size:13px">Asking Yoco about each pending card payment…</p>');
+  var r = await callYoco({ action: "check_pending" });
+  this.disabled = false;
+  if (r.error) { whSay('<div class="note" style="border-left-color:var(--crit)"><span>' + h(r.error) + "</span></div>"); return; }
+
+  if (!r.checked) {
+    whSay('<div class="note" style="border-left-color:var(--good)"><span>'
+      + "No card payments are waiting. Nothing to check.</span></div>");
+    return;
+  }
+
+  var rands = function (c) { return "R " + (c / 100).toFixed(2); };
+  var rows = (r.results || []).map(function (x) {
+    var tone = x.unrecordedPayment ? "var(--crit)"
+             : x.yocoState === "lookup_failed" ? "var(--warn)" : "var(--mute2)";
+    var says = x.unrecordedPayment ? "PAID — not recorded here"
+             : x.yocoState === "lookup_failed" ? ("could not check — " + (x.detail || ""))
+             : "not completed (" + x.yocoState + ")";
+    return '<div class="lrow"><span style="flex:1"><span class="t">' + h(x.who || "—")
+      + " · " + rands(x.amountCents) + '</span><br><span class="s">'
+      + h(x.reference || "") + " · " + h(String(x.createdAt).slice(0, 16).replace("T", " "))
+      + '</span></span><span style="color:' + tone + ';font-size:12.5px">' + h(says) + "</span></div>";
+  }).join("");
+
+  var verdict = r.unrecorded
+    ? '<div class="note" style="border-left-color:var(--crit)"><span><b style="color:var(--crit)">'
+      + r.unrecorded + " payment" + (r.unrecorded === 1 ? "" : "s") + " took money but "
+      + (r.unrecorded === 1 ? "was" : "were") + " never recorded.</b> "
+      + "Those members have paid and should be activated by hand.</span></div>"
+    : '<div class="note" style="border-left-color:var(--good)"><span><b style="color:var(--good)">'
+      + "No money was taken for any of these.</b> Yoco confirms every one was abandoned or declined, "
+      + "so nobody has been charged without being activated.</span></div>";
+
+  whSay(verdict + '<p class="muted" style="font-size:12.5px;margin:12px 0 6px">Checked '
+    + r.checked + ":</p>" + rows);
+});
 
 el("whList").addEventListener("click", async function () {
   this.disabled = true; whSay('<p class="muted" style="font-size:13px">Asking Yoco…</p>');
@@ -1595,9 +1639,16 @@ function render() {
 
   el("rows").innerHTML = list.map(function (x) {
     var canConfirm = x.payment_id && x.payment_status === "pending" && x.payment_method === "eft";
+    // Any unfinished payment — nothing has been taken and the member has no way
+    // back to it on their own. Offered on EFT rows too, so someone who picked
+    // EFT and would rather tap a card is not stuck waiting for a transfer.
+    var canChase = x.payment_id && x.payment_status === "pending";
     return "<tr>"
+      // A family with nobody recorded is the one the committee must chase.
+      // (Do NOT put a comment between a `+` and its operand: the next line's
+      //  `+` then reads as a unary plus, which turned every name into
+      //  "Rob Lawson0" and families into "Parent HouseholdNaN".)
       + '<td><div style="font-weight:600">' + h(x.first_name + " " + x.last_name)
-      +   // A family with nobody recorded is the one the committee must chase.
       +   (x.category_code === "family"
             ? (x.household_count > 0
                 ? '<span class="hh">+' + x.household_count + " in household</span>"
@@ -1617,6 +1668,9 @@ function render() {
       + '<td class="num muted">' + day(x.created_at) + "</td>"
       + '<td style="text-align:right;white-space:nowrap">'
       +   (canConfirm ? '<button class="btn sm" data-confirm="' + h(x.payment_id) + '">Mark received</button> ' : "")
+      +   (canChase ? '<button class="btn ghost sm" data-paylink="' + h(x.payment_id)
+                    + '" data-payto="' + h(x.member_email || x.email || "")
+                    + '" data-paymethod="' + h(x.payment_method || "") + '">Send card link</button> ' : "")
       +   '<button class="btn ghost sm" data-open="' + h(x.id) + '">Open</button>'
       + "</td></tr>";
   }).join("");
@@ -1630,9 +1684,52 @@ el("filter").addEventListener("change", render);
 document.addEventListener("click", async function (e) {
   var conf = e.target.closest("[data-confirm]");
   if (conf) return confirmPayment(conf);
+  var pay = e.target.closest("[data-paylink]");
+  if (pay) return sendPaymentLink(pay);
   var open = e.target.closest("[data-open]");
   if (open) return openMember(open.getAttribute("data-open"));
 });
+
+/* Email a member a link back to their unfinished card payment. It reopens the
+   payment that already exists rather than starting a new application, so what
+   they pay lands on this row — no duplicate member, nothing to reconcile. */
+async function sendPaymentLink(btn) {
+  var to = btn.getAttribute("data-payto") || "this member";
+  var wasEft = btn.getAttribute("data-paymethod") === "eft";
+  var warn = "Email " + to + " a link to pay by card?\n\n"
+           + "It reopens the payment already on this row, so they cannot be charged twice "
+           + "and will not appear on the list twice.";
+  if (wasEft) {
+    // The one way this CAN cost someone twice: a transfer already in flight.
+    warn += "\n\nCAREFUL: this member chose EFT. If their transfer is already on its way, "
+          + "paying by card as well would take the money twice. Only send this if you know "
+          + "the transfer has not been made.";
+  }
+  if (!confirm(warn)) return;
+
+  var id = btn.getAttribute("data-paylink");
+  var label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Sending\u2026";
+
+  var session = (await sb.auth.getSession()).data.session;
+  if (!session) { alert("Your session has expired. Please sign in again."); btn.disabled = false; btn.textContent = label; return; }
+
+  try {
+    var r = await fetch(SB_URL + "/functions/v1/resume-payment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SB_KEY,
+                 Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify({ action: "send", paymentId: id }),
+    });
+    var j = await r.json();
+    if (!r.ok) { alert(j.error || "That didn't work."); btn.disabled = false; btn.textContent = label; return; }
+    btn.textContent = "Link sent";
+    el("userMsg") && (el("userMsg").textContent = "Payment link emailed to " + (j.sentTo || to) + ".");
+  } catch (err) {
+    alert("Could not reach the club's system. Please try again.");
+    btn.disabled = false; btn.textContent = label;
+  }
+}
 
 async function confirmPayment(btn) {
   var id = btn.getAttribute("data-confirm");

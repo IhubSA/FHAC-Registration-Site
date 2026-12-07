@@ -141,27 +141,6 @@ function blank() {
 
 function isJunior(dob){ return dob ? Number(dob.slice(0,4)) >= 2008 : false; }
 
-function licenceLine(p) {
-  return "Only if they will run official WPA or ASA races. The club will contact you about the cost "
-    + (p.dateOfBirth ? "— " + (isJunior(p.dateOfBirth) ? "junior" : "adult") + " rate" : "") + ".";
-}
-
-/* Update only the bits that depend on what was typed, leaving the inputs alone.
-   Re-rendering the whole list on each keystroke threw focus out of the field,
-   so only the first letter of a name ever landed. */
-function refreshMeta(i) {
-  var c = el("list").querySelector('[data-i="' + i + '"]');
-  if (!c) return;
-  var p = people[i];
-  var n = c.querySelector("[data-licname]");
-  var r = c.querySelector("[data-licrate]");
-  if (n) n.textContent = (p.firstName || "This person") + " needs an ASA licence";
-  if (r) r.textContent = licenceLine(p);
-  var note = c.querySelector("[data-idnote]");
-  if (note) { note.textContent = p.idNote || ""; note.hidden = !p.idNote; }
-  el("juniorNote").hidden = !people.some(function (q) { return q.wantsAsaLicence && isJunior(q.dateOfBirth); });
-}
-
 function card(p, i) {
   return '<div class="panel pad" style="margin-bottom:14px" data-i="' + i + '">'
     + '<div class="row" style="margin-bottom:14px">'
@@ -192,13 +171,14 @@ function card(p, i) {
         ? '<label class="f">Country of issue *<input class="i" data-k="passportCountry" value="' + h(p.passportCountry) + '"></label>'
         : '<label class="f">Relationship<span class="hint">Optional — e.g. daughter</span><input class="i" data-k="relationship" value="' + h(p.relationship) + '"></label>')
     + "</div>"
-    + '<p class="hint" data-idnote style="margin:8px 0 0;color:var(--gold)"' + (p.idNote ? "" : " hidden") + ">" + h(p.idNote || "") + "</p>"
     + (p.idType === "passport"
         ? '<label class="f" style="margin-top:14px">Relationship<span class="hint">Optional</span><input class="i" data-k="relationship" value="' + h(p.relationship) + '"></label>'
         : "")
     + '<label class="opt" style="margin-top:14px"><input type="checkbox" data-k="wantsAsaLicence"' + (p.wantsAsaLicence ? " checked" : "") + ">"
-    +   '<span style="flex:1"><span class="ot" data-licname>' + (p.firstName ? h(p.firstName) : "This person") + " needs an ASA licence</span>"
-    +   '<span class="os" data-licrate>' + h(licenceLine(p)) + "</span></span></label>"
+    +   '<span style="flex:1"><span class="ot">' + (p.firstName ? h(p.firstName) : "This person") + " needs an ASA licence</span>"
+    +   '<span class="os">Only if they will run official WPA or ASA races. The club will contact you about the cost '
+    +   (p.dateOfBirth ? "— " + (isJunior(p.dateOfBirth) ? "junior" : "adult") + " rate" : "")
+    +   ".</span></span></label>"
     + "</div>";
 }
 
@@ -224,67 +204,10 @@ el("list").addEventListener("input", function (e) {
   var c = e.target.closest("[data-i]"); if (!c) return;
   var p = people[Number(c.dataset.i)]; if (!p) return;
   var k = e.target.dataset.k; if (!k) return;
-  var i = Number(c.dataset.i);
-  if (k === "wantsAsaLicence") { p.wantsAsaLicence = e.target.checked; refreshMeta(i); return; }
-
-  if (k === "idNumber" && p.idType === "sa_id") {
-    // Keep it to digits as they type, so a stray space or dash off the card
-    // can't look like a wrong number.
-    var clean = e.target.value.replace(/\D/g, "").slice(0, 13);
-    if (clean !== e.target.value) {
-      var at = e.target.selectionStart;
-      e.target.value = clean;
-      try { e.target.setSelectionRange(at - 1, at - 1); } catch (ignore) {}
-    }
-    p.idNumber = clean;
-    adoptFromId(i);
-    refreshMeta(i);
-    return;
-  }
-
+  if (k === "wantsAsaLicence") { p.wantsAsaLicence = e.target.checked; render(); return; }
   p[k] = e.target.value;
-  if (k === "dateOfBirth" || k === "firstName") refreshMeta(i);
+  if (k === "dateOfBirth" || k === "firstName") render();
 });
-
-/* A South African ID number carries the date of birth in its first six digits
-   and the gender in the next four, so it is the authoritative source for both.
-   Taking them from the number beats asking twice and then refusing the form
-   when the two disagree. */
-function fromSaId(id) {
-  if (!/^\d{13}$/.test(id) || !luhnOk(id)) return null;
-  var yy = Number(id.slice(0, 2)), mm = id.slice(2, 4), dd = id.slice(4, 6);
-  var thisYY = new Date().getFullYear() % 100;
-  var year = yy <= thisYY ? 2000 + yy : 1900 + yy;
-  var iso = year + "-" + mm + "-" + dd;
-  var d = new Date(iso + "T00:00:00Z");
-  if (isNaN(d.getTime()) || d.getUTCMonth() + 1 !== Number(mm) || d.getUTCDate() !== Number(dd)) return null;
-  return { dateOfBirth: iso, gender: Number(id.slice(6, 10)) < 5000 ? "female" : "male" };
-}
-
-function adoptFromId(i) {
-  var p = people[i];
-  var got = fromSaId(p.idNumber || "");
-  p.idNote = "";
-  if (!got) return;
-  var changed = [];
-  if (p.dateOfBirth !== got.dateOfBirth) { changed.push("date of birth"); p.dateOfBirth = got.dateOfBirth; }
-  if (!p.gender) { p.gender = got.gender; }
-  var c = el("list").querySelector('[data-i="' + i + '"]');
-  if (c) {
-    var dob = c.querySelector('[data-k="dateOfBirth"]');
-    if (dob) dob.value = p.dateOfBirth;
-    var g = c.querySelector('[data-k="gender"]');
-    if (g) g.value = p.gender;
-  }
-  if (changed.length) p.idNote = "Date of birth taken from the ID number: " + prettyDate(got.dateOfBirth) + ".";
-}
-
-function prettyDate(iso) {
-  var m = ["January","February","March","April","May","June",
-           "July","August","September","October","November","December"];
-  var b = iso.split("-");
-  return Number(b[2]) + " " + m[Number(b[1]) - 1] + " " + b[0];
-}
 
 el("list").addEventListener("change", function (e) {
   var c = e.target.closest("[data-i]"); if (!c) return;
@@ -307,17 +230,16 @@ function problem() {
   for (var i = 0; i < people.length; i++) {
     var p = people[i], who = p.firstName || ("person " + (i + 1));
     if (!p.firstName || !p.lastName) return "Please give a first name and surname for person " + (i + 1) + ".";
-    var idv = (p.idNumber || "").replace(/\s/g, "");
-    if (p.idType === "sa_id") {
-      if (!/^\d{13}$/.test(idv)) return who + ": a South African ID number is 13 digits — " + idv.length + " entered so far.";
-      if (!luhnOk(idv)) return who + ": that ID number fails its check digit — please re-read it off the card.";
-      // The number carries the date of birth, so take it rather than refuse.
-      adoptFromId(i);
-      refreshMeta(i);
-    }
     if (!p.dateOfBirth) return "Please give a date of birth for " + who + ".";
     if (!p.gender) return "Please say how gender should be recorded for " + who + ".";
-    if (p.idType !== "sa_id") {
+    var idv = (p.idNumber || "").replace(/\s/g, "");
+    if (p.idType === "sa_id") {
+      if (!/^\d{13}$/.test(idv)) return who + ": a South African ID number is 13 digits.";
+      if (!luhnOk(idv)) return who + ": that ID number fails its check digit — please re-read it off the card.";
+      if (idv.slice(0, 6) !== p.dateOfBirth.slice(2, 4) + p.dateOfBirth.slice(5, 7) + p.dateOfBirth.slice(8, 10)) {
+        return who + ": the date inside that ID number doesn't match the date of birth given.";
+      }
+    } else {
       if (idv.length < 5) return "Please give a passport number for " + who + ".";
       if (!p.passportCountry) return "Please give the issuing country for " + who + "'s passport.";
     }

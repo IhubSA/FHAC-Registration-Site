@@ -822,7 +822,6 @@ footer.site a:hover{color:var(--gold)}
                 sized at the clubhouse on a Wednesday from 18:00 before anything is handed over.</span></span>
                 <span class="price">R 370</span></label>
             </div>
-            <div class="note red" id="joinError" hidden></div>
           </div>
         </div>
 
@@ -830,6 +829,12 @@ footer.site a:hover{color:var(--gold)}
         <div class="jstep" data-js="4" hidden>
           <div class="stack g24" id="joinResult"></div>
         </div>
+
+        <!-- Outside the steps on purpose: it used to live inside step 3, so a
+             problem on step 1 or 2 had nowhere to appear and was shown in a
+             browser alert instead. Browsers suppress repeated alerts, and then
+             Continue appeared to do nothing at all. -->
+        <div class="note red" id="joinError" hidden style="margin-top:18px"></div>
 
         <div class="row" style="justify-content:space-between;gap:12px;margin-top:auto;padding-top:20px;border-top:1px solid var(--line1)" id="joinNav">
           <button class="btn btn-ghost btn-sm" id="jBack" disabled>Back</button>
@@ -1839,9 +1844,9 @@ function famProblem(){
       var idv = f.idNum.replace(/\s/g,"");
       if (!/^\d{13}$/.test(idv)) return [i, who + ": a South African ID number is 13 digits."];
       if (!luhnOk(idv)) return [i, who + ": that ID number fails its check digit \u2014 please re-read it off the card."];
-      if (idv.slice(0,6) !== f.dob.slice(2,4) + f.dob.slice(5,7) + f.dob.slice(8,10)) {
-        return [i, who + ": the date inside that ID number doesn't match the date of birth given."];
-      }
+      var fFromId = dobFromSaId(idv);
+      if (!fFromId) return [i, who + ": the first six digits of that ID number are not a date."];
+      if (f.dob !== fFromId) { f.dob = fFromId; renderFam(); }   // the number is the authority
     } else {
       if (f.idNum.replace(/\s/g,"").length < 5) return [i, "Please give a passport number for " + who + "."];
       if (!f.passportCountry) return [i, "Please give the issuing country for " + who + "'s passport."];
@@ -1885,6 +1890,7 @@ function renderJoinStep(){
 
   el("jBack").disabled = jStep<=1;
   el("joinNav").hidden = jStep===4;
+  clearJoinError();   // a complaint about the step you just left is only noise
   var r=lineRows();
   if(jStep===3){
     el("jNext").textContent = r.total===0 ? "Join — nothing to pay"
@@ -2000,8 +2006,29 @@ document.addEventListener("keydown",function(e){
 
 function joinError(msg){
   var n=el("joinError"); if(!n) return;
-  n.textContent=msg; n.hidden=false; n.scrollIntoView({behavior:"smooth",block:"nearest"});
+  n.innerHTML='<span>'+h(msg)+'</span>';   // .note is display:flex — bare text splits into columns
+  n.hidden=false; n.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
+function clearJoinError(){ var n=el("joinError"); if(n) n.hidden=true; }
+/* A South African ID number carries the date of birth in its first six digits.
+   It is therefore the authority on the date, and a date typed alongside it that
+   disagrees is corrected rather than used to refuse the form — which is what
+   used to happen, leaving people stuck with no way forward. */
+function dobFromSaId(id){
+  if(!/^\d{13}$/.test(id) || !luhnOk(id)) return null;
+  var yy=Number(id.slice(0,2)), mm=id.slice(2,4), dd=id.slice(4,6);
+  var thisYY=new Date().getFullYear()%100;
+  var iso=(yy<=thisYY ? 2000+yy : 1900+yy)+"-"+mm+"-"+dd;
+  var d=new Date(iso+"T00:00:00Z");
+  if(isNaN(d.getTime()) || d.getUTCMonth()+1!==Number(mm) || d.getUTCDate()!==Number(dd)) return null;
+  return iso;
+}
+function prettyDob(iso){
+  var m=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var b=iso.split("-");
+  return Number(b[2])+" "+m[Number(b[1])-1]+" "+b[0];
+}
+
 function stepProblem(){
   if(jStep===1 && !ans.dob) return "Please put your date of birth in — it sets your category.";
   if(jStep===2){
@@ -2015,8 +2042,17 @@ function stepProblem(){
     if(ans.idType==="sa_id"){
       if(!/^\d{13}$/.test(idv))    return "Please give your 13-digit South African ID number.";
       if(!luhnOk(idv))             return "That ID number fails its check digit \u2014 please re-read it off the card.";
-      if(ans.dob && idv.slice(0,6)!==ans.dob.slice(2,4)+ans.dob.slice(5,7)+ans.dob.slice(8,10)){
-        return "The date inside your ID number doesn\u2019t match your date of birth. One of the two has a typo.";
+      var fromId=dobFromSaId(idv);
+      if(!fromId) return "The first six digits of that ID number are not a date. Please re-read it off the card.";
+      if(ans.dob!==fromId){
+        // Correct it, then stop once so the member sees what changed — the date
+        // sets their category and therefore the price. Pressing Continue again
+        // goes straight through, because by then the two agree.
+        ans.dob=fromId;
+        if(el("jDob")) el("jDob").value=fromId;
+        renderSummary();
+        return "We\u2019ve taken your date of birth from your ID number: "+prettyDob(fromId)+
+               ". Check it, then press Continue again.";
       }
     } else {
       if(idv.length<5)                        return "Please give your passport number.";
@@ -2040,11 +2076,11 @@ el("jBack").addEventListener("click",function(){ if(jStep>1){ jStep--; renderJoi
 
 el("jNext").addEventListener("click",function(){
   var problem=stepProblem();
-  if(problem){ alert(problem); return; }
+  if(problem){ joinError(problem); return; }
+  clearJoinError();
   if(jStep<3){ jStep++; renderJoinStep(); return; }
 
   var btn=this;
-  if(el("joinError")) el("joinError").hidden=true;
   btn.disabled=true; btn.textContent="Just a moment…";
 
   var pick=decideCategory();
