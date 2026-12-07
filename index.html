@@ -1387,12 +1387,12 @@ footer.site a:hover{color:var(--gold)}
 
 /* ─── data ─── */
 var RACES=[
- {id:"puffer",img:"images/race-puffer.jpg",alt:"A runner on the trail beneath a rock overhang high on the Peninsula",name:"PUFfeR",full:"Peninsula Ultra Fun Run",km:"65 km",since:"Since 1995",
+ {id:"puffer",img:"images/race-puffer.jpg",pos:"50% 30%",alt:"A runner smiling as she climbs a wet stone staircase through the mist on the mountain",name:"PUFfeR",full:"Peninsula Ultra Fun Run",km:"65 km",since:"Since 1995",
   tag:"Trail ultra",status:["mute","Date and details coming soon"],
   blurb:"Cape Point to the Waterfront over every mountain in between, summiting Table Mountain via Maclear's Beacon. Entry is limited and pre-qualification applies; the 2027 cap is still to be confirmed.",
   long:"Described by the people who run it as running in heaven while feeling like hell. The route leaves Cape Point, crosses the peninsula reserves, climbs Table Mountain by Maclear's Beacon and drops to Hamilton's Rugby Club near the Waterfront. Two variants exist: Tougher PUFfeR runs it out and back, RuFfeR PUFfeR strips out what little road there is. Entry is conditional — a 50 km ultra finished in the last six months, real mountain experience, a nominated checkpoint volunteer, compulsory briefing attendance, and zero tolerance on littering.",
   prof:"M0,58.9 6,55.3 15,58.4 25,52.7 37,51.2 49,45 62,43.7 74,37.3 86,51.4 98,38.8 117,30 126,17.7 131,14.2 135,20.8 142,39.8 148,51.2 154,35.2 160,16.6 164,8.4 166,6.6 169,6.2 172,6 177,6.9 180,7.9 182,15.6 185,31.1 188,45 192,55.8 200,61.5",
-  facts:[["Distance","65 km"],["Ascent","2 900 m"],["Cut-off","14 hours"],["Since","1995"]]},
+  facts:[["Distance","65 km"],["Ascent","2 900 m"],["Cut-off","13 hours"],["Since","1995"]]},
  {id:"redhill",img:"images/race-redhill.jpg",alt:"Four club runners climbing the pass in gold and striped club vests",name:"Red Hill",full:"Red Hill",km:"13 / 36 / 42.2 km",since:"Nearly 50 years",
   tag:"Road / training",status:["good","Entries open"],
   blurb:"The club's oldest training run, over Red Hill and back. Three distances: the Red Hill Marathon over 42.2 km, the Red Hill Classic over 36 km, and the 13 km Classic.",
@@ -1427,7 +1427,7 @@ var EVENTS=[
  {id:"ruffer",t:"RuFfeR PUFfeR",s:"Minimal road — the trail-purist variant over the same terrain.",p:1350}
 ];
 
-var CUTOFFS=[["CP1 Smitswinkel","12 km","07:30"],["CP2 Red Hill","24 km","09:45"],["CP3 Silvermine","38 km","12:30"],["CP4 Constantia Nek","48 km","15:00"],["Maclear's Beacon","56 km","17:30"],["Finish","65 km","19:00"]];
+var CUTOFFS=[["CP1 Smitswinkel","12 km","07:30"],["CP2 Red Hill","24 km","09:45"],["CP3 Silvermine","38 km","12:30"],["CP4 Constantia Nek","48 km","15:00"],["Maclear's Beacon","56 km","17:30"],["Finish","65 km","18:00"]];
 
 
 
@@ -1488,7 +1488,8 @@ window.addEventListener("resize",function(){ if(window.innerWidth>1000) closeDra
 /* ─── home: race cards ─── */
 el("raceCards").innerHTML=RACES.map(function(r){
   return '<article class="race">'
-   +'<div class="ph rph"><img src="'+r.img+'" alt="'+h(r.alt)+'" loading="lazy">'
+   +'<div class="ph rph"><img src="'+r.img+'" alt="'+h(r.alt)+'" loading="lazy"'
+   +(r.pos?' style="object-position:'+r.pos+'"':"")+'>'
    +'<svg class="prof" viewBox="0 0 200 70" preserveAspectRatio="none" aria-hidden="true">'
    +'<path class="f" d="'+r.prof+' L200,70 L0,70 Z"/><path class="s" d="'+r.prof+'"/></svg></div>'
    +'<div class="body"><h3>'+h(r.name)+'</h3>'
@@ -1505,7 +1506,8 @@ el("raceCards").innerHTML=RACES.map(function(r){
 el("raceLong").innerHTML=RACES.map(function(r){
   return '<div class="panel" style="overflow:hidden">'
    +'<div class="ph" style="height:clamp(190px,26vw,270px);border-bottom:1px solid var(--line1)">'
-   +'<img src="'+r.img+'" alt="'+h(r.alt)+'" loading="lazy">'
+   +'<img src="'+r.img+'" alt="'+h(r.alt)+'" loading="lazy"'
+   +(r.pos?' style="object-position:'+r.pos+'"':"")+'>'
    +'<svg viewBox="0 0 200 70" preserveAspectRatio="none" style="position:absolute;left:0;right:0;bottom:-1px;width:100%;height:72px;z-index:2" aria-hidden="true">'
    +'<path fill="#F2CE0026" d="'+r.prof+' L200,70 L0,70 Z"/><path fill="none" stroke="#F2CE00" stroke-width="1.8" vector-effect="non-scaling-stroke" d="'+r.prof+'"/></svg></div>'
    +'<div style="padding:clamp(20px,3vw,30px)">'
