@@ -242,6 +242,7 @@ body.read-only [data-asa]{display:none !important}
           <button class="btn ghost sm on" data-fmt="xlsx" aria-pressed="true">Excel</button><button
                   class="btn ghost sm" data-fmt="csv" aria-pressed="false">CSV</button>
         </span>
+        <button class="btn ghost sm" id="exportPeople">Export everyone</button>
         <button class="btn ghost sm" id="exportBasic">Export list</button>
         <button class="btn ghost sm" id="exportAsa">Export for ASA</button>
         <button class="btn ghost sm" id="askFamilies" hidden>Ask families for their details</button>
@@ -1868,6 +1869,71 @@ function save(blob, name) {
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
 }
 
+/* Several sheets in one workbook. A CSV has no concept of sheets, so in that
+   format the same people come out as one file with a Group column instead of
+   four files the user then has to reconcile. */
+function exportSheets(cols, groups, base) {
+  var stamp = new Date().toISOString().slice(0, 10);
+  var head = cols.map(function (c) { return c[0]; });
+
+  function textRows(list) {
+    return list.map(function (x) {
+      return cols.map(function (c) {
+        var v = c[1](x);
+        return v == null ? "" : String(v);
+      });
+    });
+  }
+
+  if (exportFmt === "csv") {
+    var lines = [["Group"].concat(head)];
+    groups.forEach(function (g) {
+      textRows(g.rows).forEach(function (r) { lines.push([g.name].concat(r)); });
+    });
+    var out = lines.map(function (r) {
+      return r.map(function (v) {
+        v = v == null ? "" : String(v);
+        return /[",\n\r;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      }).join(",");
+    });
+    save(new Blob(["\uFEFF" + out.join("\r\n")], { type: "text/csv;charset=utf-8;" }),
+         base + "-" + stamp + ".csv");
+    return;
+  }
+
+  var wb = XLSX.utils.book_new();
+  groups.forEach(function (g) {
+    var body = textRows(g.rows);
+    var grid = body.map(function (r) {
+      return r.map(function (v, i) {
+        if (cols[i][2] !== "n" || v === "") return v;
+        var n = Number(v);
+        return isNaN(n) ? v : n;
+      });
+    });
+    var ws = XLSX.utils.aoa_to_sheet([head].concat(grid));
+    cols.forEach(function (c, i) {
+      if (c[2] !== "n") return;
+      for (var r = 1; r <= grid.length; r++) {
+        var cell = ws[XLSX.utils.encode_cell({ r: r, c: i })];
+        if (cell && cell.t === "n") cell.z = (c[0] === "Age") ? "0" : "0.00";
+      }
+    });
+    ws["!cols"] = head.map(function (hh, i) {
+      var w = String(hh).length;
+      body.forEach(function (r) { w = Math.max(w, String(r[i] == null ? "" : r[i]).length); });
+      return { wch: Math.min(Math.max(w + 2, 9), 42) };
+    });
+    if (body.length) {
+      ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 },
+                                                           e: { r: body.length, c: head.length - 1 } }) };
+    }
+    // Excel refuses sheet names over 31 characters or containing : \ / ? * [ ]
+    XLSX.utils.book_append_sheet(wb, ws, g.name.replace(/[:\\\/?*\[\]]/g, " ").slice(0, 31));
+  });
+  XLSX.writeFile(wb, base + "-" + stamp + ".xlsx");
+}
+
 /* A column is [heading, value] or [heading, value, "n"] for a real number.
    Amounts go out as numbers so a treasurer can total the column; everything
    else stays text, because a reference like FHAC-00123 or a mobile starting
@@ -1941,6 +2007,144 @@ function exportRows(cols, data, base) {
   XLSX.writeFile(wb, base + "-" + stamp + ".xlsx");
   return body.length;
 }
+
+/* ───── who belongs on which sheet ─────
+   Main members are classified by the CATEGORY the club charges them on, not by
+   arithmetic: five people are registered as "Senior, over 70" and two of those
+   are 69. The club's own classification wins over a birthday. Dependants have
+   no category, so age is all there is for them.
+   Junior follows the club's licence rule — born 2008 or later. */
+var JUNIOR_FROM_YEAR = 2008;
+
+function ageOn(dob) {
+  if (!dob) return "";
+  var d = new Date(dob + "T00:00:00Z"), n = new Date();
+  var a = n.getUTCFullYear() - d.getUTCFullYear();
+  var m = n.getUTCMonth() - d.getUTCMonth();
+  if (m < 0 || (m === 0 && n.getUTCDate() < d.getUTCDate())) a--;
+  return a;
+}
+function isJuniorDob(dob) { return dob ? Number(String(dob).slice(0, 4)) >= JUNIOR_FROM_YEAR : false; }
+
+/* One flat list of PEOPLE, each appearing exactly once, tagged with the sheet
+   they belong on. Household members become rows of their own here — until now
+   they appeared in no export at all. */
+async function buildPeople() {
+  var fam = await sb.from("admin_family").select("*");
+  if (fam.error) throw new Error("Could not load the family members: " + fam.error.message);
+
+  var mains = rows.filter(matches);
+  var byId = {};
+  mains.forEach(function (m) { byId[m.id] = m; });
+
+  var people = [];
+
+  mains.forEach(function (m) {
+    var group = m.category_code === "senior70" ? "Over 70"
+              : isJuniorDob(m.date_of_birth)   ? "Juniors"
+              : "Main members";
+    people.push({
+      group: group, kind: "Main member",
+      first: m.first_name, last: m.last_name,
+      dob: m.date_of_birth, gender: m.gender,
+      membership: m.category_name, family: m.family_name,
+      email: m.member_email || m.email, mobile: m.mobile,
+      year: m.club_year, status: m.member_status,
+      paid: m.payment_status === "paid" ? "yes" : "no",
+      amount: m.amount_cents ? (m.amount_cents / 100).toFixed(2) : "",
+      reference: m.reference, asa: m.asa_licence_number,
+      licence: "", relationship: "", household: m.household_count || 0,
+      _id: m.id
+    });
+  });
+
+  /* A family member has to list THEMSELVES in their own household to get a
+     licence, so eight of the household rows are the main member all over
+     again. Those are not second people: fold the licence request onto the
+     main member's row and drop the duplicate, or the sheets would double-count
+     and the club would think it had more members than it has. */
+  function sameAs(f, m) {
+    if (!m) return false;
+    var a = ((f.first_name || "") + " " + (f.last_name || "")).trim().toLowerCase();
+    var b = ((m.first_name || "") + " " + (m.last_name || "")).trim().toLowerCase();
+    return a === b && String(f.date_of_birth) === String(m.date_of_birth);
+  }
+  var byMemberId = {};
+  people.forEach(function (p) { if (p.kind === "Main member") byMemberId[p._id] = p; });
+
+  (fam.data || []).forEach(function (f) {
+    var m = byId[f.member_id];
+    if (!m) return;   // their main member is filtered out of the current view
+
+    if (sameAs(f, m)) {
+      var own = byMemberId[m.id];
+      if (own) {
+        own.licence = f.wants_asa_licence ? "yes" : "no";
+        if (!own.asa && f.asa_licence_number) own.asa = f.asa_licence_number;
+      }
+      return;   // already counted as the main member
+    }
+
+    var group = isJuniorDob(f.date_of_birth) ? "Juniors"
+              : (ageOn(f.date_of_birth) !== "" && ageOn(f.date_of_birth) >= 70) ? "Over 70"
+              : "Adult dependants";
+    people.push({
+      group: group, kind: "Dependant",
+      first: f.first_name, last: f.last_name,
+      dob: f.date_of_birth, gender: f.gender,
+      membership: "Dependant of " + m.first_name + " " + m.last_name,
+      family: m.family_name, email: m.member_email || m.email, mobile: m.mobile,
+      year: m.club_year, status: m.member_status,
+      paid: m.payment_status === "paid" ? "yes" : "no",
+      amount: "", reference: m.reference,
+      asa: f.asa_licence_number,
+      licence: f.wants_asa_licence ? "yes" : "no",
+      relationship: f.relationship, household: ""
+    });
+  });
+
+  return people;
+}
+
+var PERSON_COLS = [
+  ["First name",    function (p) { return p.first; }],
+  ["Surname",       function (p) { return p.last; }],
+  ["Date of birth", function (p) { return p.dob; }],
+  ["Age",           function (p) { return ageOn(p.dob); }, "n"],
+  ["Gender",        function (p) { return p.gender; }],
+  ["Listed as",     function (p) { return p.kind; }],
+  ["Membership",    function (p) { return p.membership; }],
+  ["Relationship",  function (p) { return p.relationship; }],
+  ["Family name",   function (p) { return p.family; }],
+  ["Licence asked for", function (p) { return p.licence; }],
+  ["ASA number",    function (p) { return p.asa; }],
+  ["Email",         function (p) { return p.email; }],
+  ["Mobile",        function (p) { return p.mobile; }],
+  ["Club year",     function (p) { return p.year; }],
+  ["Status",        function (p) { return p.status; }],
+  ["Paid",          function (p) { return p.paid; }],
+  ["Amount",        function (p) { return p.amount; }, "n"],
+  ["Reference",     function (p) { return p.reference; }]
+];
+
+var SHEETS = ["Main members", "Adult dependants", "Juniors", "Over 70"];
+
+el("exportPeople").addEventListener("click", async function () {
+  var btn = this, label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Building\u2026";
+  try {
+    var people = await buildPeople();
+    var groups = SHEETS.map(function (name) {
+      return { name: name, rows: people.filter(function (p) { return p.group === name; }) };
+    });
+    exportSheets(PERSON_COLS, groups, "fhac-members");
+    el("userMsg").textContent = "Exported " + people.length + " people — "
+      + groups.map(function (g) { return g.rows.length + " " + g.name.toLowerCase(); }).join(", ") + ".";
+  } catch (err) {
+    alert(err.message || "That didn't work.");
+  }
+  btn.disabled = false; btn.textContent = label;
+});
 
 el("exportBasic").addEventListener("click", function () {
   // No ID numbers here. A routine export should not produce a spreadsheet of
