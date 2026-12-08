@@ -497,7 +497,7 @@ footer.site a:hover{color:var(--gold)}
         <h2 class="d2">One system for<br>entries, results<br>and volunteers</h2>
         <p class="lead">Every FHAC event on one platform: runners enter and pay online, the organiser watches entries in real time, checkpoint volunteers book their own slot, and results go live the moment the last runner is off the mountain.</p>
         <div class="row" style="gap:10px">
-          <a class="btn btn-ghost btn-sm" href="#" data-go="enter">See how entries will work</a>
+          <span class="btn btn-ghost btn-sm is-off" aria-disabled="true">Race entries open nearer the time</span>
           
         </div>
       </div>
@@ -1393,7 +1393,7 @@ footer.site a:hover{color:var(--gold)}
       <a href="#" data-go="join">Membership</a><a href="#" data-go="contact">Contact</a>
     </div></div>
     <div class="fcol"><h4>Racing</h4><div>
-      <a href="#" data-go="races">Races &amp; runs</a><a href="#" data-go="enter">Enter a race</a>
+      <a href="#" data-go="races">Races &amp; runs</a>
       <a href="#" data-go="results">Results</a><a href="#" data-go="volunteer">Volunteer</a>
     </div></div>
     <div class="fcol"><h4>Members</h4><div>
@@ -1545,9 +1545,7 @@ el("raceLong").innerHTML=RACES.map(function(r){
    + r.facts.map(function(f){return '<div><div class="eyebrow m">'+h(f[0])+'</div><div class="num" style="font-size:19px;font-weight:600;margin-top:5px">'+h(f[1])+'</div></div>';}).join("")
    +'</div>'
    +'<div class="row" style="gap:10px;margin-top:22px">'
-   + (r.id==="puffer"
-       ? '<span class="btn btn-ghost btn-sm is-off">Date and details coming soon</span>'
-       : '<button class="btn btn-ghost btn-sm" data-go="enter">Enter</button>')
+   + '<span class="btn btn-ghost btn-sm is-off">Entries open nearer the time</span>'
    +'<button class="btn btn-ghost btn-sm" data-go="results">Past results</button></div>'
    +'</div></div>';
 }).join("");
