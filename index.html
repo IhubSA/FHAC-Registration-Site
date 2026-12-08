@@ -15,6 +15,13 @@
 <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="images/favicon-180.png">
 <meta name="theme-color" content="#0A0D13">
+<!-- Installable to a phone's home screen. iOS ignores the manifest's display
+     mode, so it needs its own two tags to open without the Safari chrome. -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fish Hoek AC">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
@@ -392,6 +399,7 @@ footer.site a:hover{color:var(--gold)}
       <p class="lead">Since 1977 we've run the deep south &mdash; Wednesday time trials on Nelson Road, Saturday long runs over Ou Kaapse Weg, and a 65&nbsp;km ultra that starts at Cape Point and finishes on top of Table Mountain.</p>
       <div class="row cta">
         <a class="btn btn-gold" href="#" data-go="join">Join the club</a>
+        <button type="button" class="btn btn-ghost" id="installBtn" hidden>Add to your phone</button>
         <span class="btn btn-ghost is-off" aria-disabled="true">PUFfeR 2027 &mdash; date and details coming soon</span>
       </div>
     </div>
@@ -1353,6 +1361,24 @@ footer.site a:hover{color:var(--gold)}
   </div>
 </div>
 
+<div id="installHelp" hidden style="position:fixed;inset:0;z-index:90;background:rgba(5,7,11,.72);
+     display:flex;align-items:center;justify-content:center;padding:24px">
+  <div class="panel pad stack g16" style="max-width:420px;width:100%">
+    <p class="eyebrow m">Add Fish Hoek AC to your phone</p>
+    <h3 class="d4" style="margin:0">Two taps in Safari</h3>
+    <ol style="margin:0;padding-left:20px;color:var(--mute);font-size:14.5px;line-height:1.8">
+      <li>Tap the <b style="color:var(--text)">Share</b> button at the bottom of Safari
+          &mdash; the square with an arrow coming out of it.</li>
+      <li>Scroll down and tap <b style="color:var(--text)">Add to Home Screen</b>, then
+          <b style="color:var(--text)">Add</b>.</li>
+    </ol>
+    <p class="muted" style="font-size:13px;margin:0">The club crest appears on your home screen and opens
+      straight to the website, without the browser bars.</p>
+    <button type="button" class="btn btn-gold btn-sm" id="installHelpClose"
+            style="align-self:flex-start">Got it</button>
+  </div>
+</div>
+
 <footer class="site"><div class="wrap">
   <div class="grid c4" style="gap:32px">
     <div class="fcol" style="grid-column:span 1">
@@ -1387,7 +1413,7 @@ footer.site a:hover{color:var(--gold)}
 
 /* ─── data ─── */
 var RACES=[
- {id:"puffer",img:"images/race-puffer.jpg",pos:"50% 30%",alt:"A runner smiling as she climbs a wet stone staircase through the mist on the mountain",name:"PUFfeR",full:"Peninsula Ultra Fun Run",km:"65 km",since:"Since 1995",
+ {id:"puffer",img:"images/race-puffer-mist.jpg",pos:"50% 30%",alt:"A runner smiling as she climbs a wet stone staircase through the mist on the mountain",name:"PUFfeR",full:"Peninsula Ultra Fun Run",km:"65 km",since:"Since 1995",
   tag:"Trail ultra",status:["mute","Date and details coming soon"],
   blurb:"Cape Point to the Waterfront over every mountain in between, summiting Table Mountain via Maclear's Beacon. Entry is limited and pre-qualification applies; the 2027 cap is still to be confirmed.",
   long:"Described by the people who run it as running in heaven while feeling like hell. The route leaves Cape Point, crosses the peninsula reserves, climbs Table Mountain by Maclear's Beacon and drops to Hamilton's Rugby Club near the Waterfront. Two variants exist: Tougher PUFfeR runs it out and back, RuFfeR PUFfeR strips out what little road there is. Entry is conditional — a 50 km ultra finished in the last six months, real mountain experience, a nominated checkpoint volunteer, compulsory briefing attendance, and zero tolerance on littering.",
@@ -2375,6 +2401,58 @@ el("resSearch").addEventListener("input",renderResults);
 el("resCat").addEventListener("change",renderResults);
 el("resRace").addEventListener("change",function(){ loadRace(Number(this.value)); });
 loadRaceList();
+
+/* ─── add to home screen ───
+   Android fires beforeinstallprompt and lets us show the real installer.
+   iOS has no such API at all: Safari can only be told what to tap, so the
+   button opens instructions there instead of pretending to install.
+   Either way the button stays hidden unless it can actually do something. */
+(function addToPhone(){
+  var btn = el("installBtn"), help = el("installHelp"), close = el("installHelpClose");
+  if(!btn) return;
+
+  var standalone = window.matchMedia("(display-mode: standalone)").matches
+                || window.navigator.standalone === true;
+  if(standalone) return;                     // already installed, nothing to offer
+
+  var ua = navigator.userAgent || "";
+  var isIOS = /iPad|iPhone|iPod/.test(ua)
+           || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var isSafari = /^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(ua);
+
+  var deferred = null;
+
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();                      // keep Chrome's own banner out of the way
+    deferred = e;
+    btn.hidden = false;
+  });
+
+  // Safari never fires that event, so offer the instructions directly.
+  if(isIOS && isSafari) btn.hidden = false;
+
+  btn.addEventListener("click", async function(){
+    if(deferred){
+      deferred.prompt();
+      try { await deferred.userChoice; } catch(e){}
+      deferred = null;
+      btn.hidden = true;                     // the prompt only works once
+      return;
+    }
+    if(help) help.hidden = false;
+  });
+
+  if(close && help) close.addEventListener("click", function(){ help.hidden = true; });
+  if(help) help.addEventListener("click", function(e){ if(e.target === help) help.hidden = true; });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && help && !help.hidden) help.hidden = true;
+  });
+
+  window.addEventListener("appinstalled", function(){
+    btn.hidden = true;
+    if(help) help.hidden = true;
+  });
+})();
 
 /* ─── volunteer board ─── */
 el("cpBoard").innerHTML=CPS.map(function(c){
