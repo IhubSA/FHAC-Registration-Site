@@ -1512,7 +1512,20 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeDrawe
 window.addEventListener("resize",function(){ if(window.innerWidth>1000) closeDrawer(); });
 
 /* ─── home: race cards ─── */
-el("raceCards").innerHTML=RACES.map(function(r){
+
+/* Entries show only when the club has switched them on AND today sits inside
+   the window, so the dates can be set in advance and the site opens and closes
+   itself. Anything else shows the club's own note. */
+function entriesOpenNow(r){
+  if(!r.entriesOpen) return false;
+  var today=new Date().toISOString().slice(0,10);
+  if(r.opensAt  && today < r.opensAt ) return false;
+  if(r.closesAt && today > r.closesAt) return false;
+  return true;
+}
+
+function renderRaceCards(){
+ el("raceCards").innerHTML=RACES.map(function(r){
   return '<article class="race">'
    +'<div class="ph rph"><img src="'+r.img+'" alt="'+h(r.alt)+'" loading="lazy"'
    +(r.pos?' style="object-position:'+r.pos+'"':"")+'>'
@@ -1523,13 +1536,16 @@ el("raceCards").innerHTML=RACES.map(function(r){
    +'<p>'+h(r.blurb)+'</p>'
    +'<div class="foot"><span class="chip '+r.status[0]+'">'+h(r.status[1])+'</span>'
    +'<button class="btn btn-ghost btn-sm" data-go="races">Detail</button></div></div></article>';
-}).join("");
+ }).join("");
+}
+renderRaceCards();
 
 /* ─── home: membership cards ─── */
 /* membership cards are rendered from the live prices, further down */
 
 /* ─── races page ─── */
-el("raceLong").innerHTML=RACES.map(function(r){
+function renderRaceLong(){
+ el("raceLong").innerHTML=RACES.map(function(r){
   return '<div class="panel" style="overflow:hidden">'
    +'<div class="ph" style="height:clamp(190px,26vw,270px);border-bottom:1px solid var(--line1)">'
    +'<img src="'+r.img+'" alt="'+h(r.alt)+'" loading="lazy"'
@@ -1545,10 +1561,14 @@ el("raceLong").innerHTML=RACES.map(function(r){
    + r.facts.map(function(f){return '<div><div class="eyebrow m">'+h(f[0])+'</div><div class="num" style="font-size:19px;font-weight:600;margin-top:5px">'+h(f[1])+'</div></div>';}).join("")
    +'</div>'
    +'<div class="row" style="gap:10px;margin-top:22px">'
-   + '<span class="btn btn-ghost btn-sm is-off">Entries open nearer the time</span>'
+   + (entriesOpenNow(r)
+        ? '<button class="btn btn-gold btn-sm" data-go="enter" data-race-enter="'+h(r.id)+'">Enter</button>'
+        : '<span class="btn btn-ghost btn-sm is-off">'+h(r.statusNote||"Entries open nearer the time")+'</span>')
    +'<button class="btn btn-ghost btn-sm" data-go="results">Past results</button></div>'
    +'</div></div>';
-}).join("");
+ }).join("");
+}
+renderRaceLong();
 
 /* ─── join page ─── */
 var SB_URL="https://wxuekqskxolgmqadvswv.supabase.co";
@@ -1589,6 +1609,50 @@ function sbQuery(path){
     .then(function(r){ if(!r.ok) throw new Error(path+" "+r.status); return r.json(); });
 }
 function byCode(list,code){ for(var i=0;i<list.length;i++) if(list[i].code===code) return list[i]; return null; }
+
+/* ─── live races ───
+   The cards above render immediately from the copy built into this file, so
+   the page is never empty and still works if the database is unreachable.
+   This then replaces them with whatever the club has set in the organiser
+   console. A race the club has not published simply does not come back. */
+function loadRaces(){
+  return sbQuery("club_races?select=*&published=eq.true&order=sort_order,name")
+    .then(function(rows){
+      if(!rows || !rows.length) return;          // keep the built-in copy
+      RACES = rows.map(function(x){
+        var facts = Array.isArray(x.facts) ? x.facts : [];
+        return {
+          id:   x.slug,
+          img:  x.image_path || "images/hero.jpg",
+          pos:  x.image_position || "",
+          alt:  x.image_alt || "",
+          name: x.name,
+          full: x.full_name || x.name,
+          km:   x.distance_label || "",
+          since:x.since_label || "",
+          tag:  x.tagline || "",
+          blurb:x.blurb || "",
+          long: x.description || "",
+          prof: x.profile_path || "M0,60 200,60",
+          facts: facts,
+          statusNote: x.status_note || "Entries open nearer the time",
+          entriesOpen: x.entries_open === true,
+          opensAt:  x.entry_opens_at  || null,
+          closesAt: x.entry_closes_at || null,
+          entryLimit: x.entry_limit || null,
+          entryNote:  x.entry_note || "",
+          // The chip on the home card: green once entries are actually open.
+          status: null
+        };
+      });
+      RACES.forEach(function(r){
+        r.status = entriesOpenNow(r) ? ["good","Entries open"] : ["mute", r.statusNote];
+      });
+      renderRaceCards();
+      renderRaceLong();
+    })
+    .catch(function(e){ console.warn("Could not load races; showing the built-in copy.", e); });
+}
 function ageOn(dateStr, atYear){
   if(!dateStr) return null;
   var d=new Date(dateStr+"T00:00:00Z");
@@ -2203,6 +2267,9 @@ function showResult(j){
   }
   el("asaSection").scrollIntoView({behavior:"smooth",block:"start"});
 }
+
+/* ---- load the races the club has set ---- */
+loadRaces();
 
 /* ---- load live prices ---- */
 sbGet("membership_categories").then(function(c){ CATS=c; return sbGet("add_ons"); })

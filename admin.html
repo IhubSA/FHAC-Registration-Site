@@ -111,6 +111,8 @@ body.read-only [data-enq],
 body.read-only [data-del],
 body.read-only [data-confirm],
 body.read-only [data-paylink],
+body.read-only [data-credit],
+body.read-only #crNew,
 body.read-only [data-asa]{display:none !important}
 /* Touch devices: give every control a finger-sized target, per the 44px
    guideline. Only on coarse pointers, so mouse layouts are untouched. */
@@ -226,6 +228,7 @@ body.read-only [data-asa]{display:none !important}
     <div class="tabs" role="tablist">
       <button class="tb on" data-tab="members" role="tab">Membership</button>
       <button class="tb" data-tab="results" role="tab">Results</button>
+      <button class="tb" data-tab="races" role="tab">Races</button>
       <button class="tb" data-tab="enquiries" role="tab">Enquiries <span class="chip crit" id="enqBadge" hidden style="margin-left:6px">0</span></button>
       <button class="tb" data-tab="users" role="tab" id="usersTab" hidden>Users</button>
     </div>
@@ -393,6 +396,84 @@ body.read-only [data-asa]{display:none !important}
   </section>
 
   <!-- ═══════════ ENQUIRIES ═══════════ -->
+  <section id="tab-races" hidden>
+    <div class="row" style="justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px">
+      <div>
+        <p class="eyebrow">Races</p>
+        <h1 style="margin-top:6px">What the website says</h1>
+        <p class="muted" style="font-size:13.5px;margin:6px 0 0;max-width:72ch">
+          These are the race pages on the public website. Change them here and the website
+          follows &mdash; no need to ask anyone to edit the site.
+        </p>
+      </div>
+      <button class="btn sm" id="crNew">Add a race</button>
+    </div>
+
+    <div id="crList" class="stack g12"></div>
+    <p class="muted" id="crMsg" style="font-size:13px;margin-top:14px"></p>
+
+    <!-- editor -->
+    <div class="panel pad stack g16" id="crForm" hidden style="margin-top:20px">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h2 style="font-size:17px;margin:0" id="crFormTitle">Edit race</h2>
+        <button class="btn ghost sm" id="crCancel">Cancel</button>
+      </div>
+
+      <p class="eyebrow m" style="margin:0">On the website</p>
+      <div class="grid c2" style="gap:14px">
+        <label class="f">Short name *<span class="hint">On the home page card</span>
+          <input class="i" id="crName" maxlength="60"></label>
+        <label class="f">Full name *<span class="hint">Heading on the races page</span>
+          <input class="i" id="crFull" maxlength="120"></label>
+        <label class="f">Distances<span class="hint">e.g. 13 / 36 / 42.2 km</span>
+          <input class="i" id="crKm" maxlength="60"></label>
+        <label class="f">Kind<span class="hint">e.g. Trail ultra</span>
+          <input class="i" id="crTag" maxlength="40"></label>
+        <label class="f">Since<span class="hint">e.g. Since 1995</span>
+          <input class="i" id="crSince" maxlength="40"></label>
+        <label class="f">Order<span class="hint">Lower numbers first</span>
+          <input class="i" id="crOrder" type="number" min="0" step="1"></label>
+      </div>
+
+      <label class="f">Short description<span class="hint">The paragraph on the home page card</span>
+        <textarea class="i" id="crBlurb" rows="3" maxlength="500"></textarea></label>
+      <label class="f">Full description<span class="hint">The longer text on the races page</span>
+        <textarea class="i" id="crLong" rows="6" maxlength="2000"></textarea></label>
+
+      <p class="eyebrow m" style="margin:0">The four facts</p>
+      <div class="grid c2" style="gap:14px" id="crFacts"></div>
+
+      <p class="eyebrow m" style="margin:0">Entries</p>
+      <div class="note" style="border-left-color:var(--warn)"><span><b style="color:var(--warn)">Not
+        connected yet.</b> The entry form and its payments are still being built, so leave this switched
+        off. Everything above is live on the website now.</span></div>
+      <label class="opt"><input type="checkbox" id="crEntriesOpen" disabled>
+        <span style="flex:1"><span class="ot">Entries are open</span>
+        <span class="os">When this is on and today falls inside the dates below, an Enter button
+        appears on the website by itself.</span></span></label>
+      <div class="grid c2" style="gap:14px">
+        <label class="f">Entries open on<input class="i" id="crOpens" type="date"></label>
+        <label class="f">Entries close on<input class="i" id="crCloses" type="date"></label>
+        <label class="f">Entry limit<span class="hint">Leave empty for no limit</span>
+          <input class="i" id="crLimit" type="number" min="0" step="1"></label>
+        <label class="f">Race date<input class="i" id="crDate" type="date"></label>
+      </div>
+      <label class="f">What to show while entries are shut
+        <span class="hint">e.g. Date and details coming soon</span>
+        <input class="i" id="crStatus" maxlength="80"></label>
+
+      <label class="opt"><input type="checkbox" id="crPublished">
+        <span style="flex:1"><span class="ot">Show this race on the website</span>
+        <span class="os">Turn off to take it down without deleting anything.</span></span></label>
+
+      <div class="row" style="gap:10px">
+        <button class="btn sm" id="crSave">Save</button>
+        <button class="btn ghost sm" id="crDelete" hidden>Delete this race</button>
+      </div>
+      <p class="muted" id="crFormMsg" style="font-size:13px;margin:0"></p>
+    </div>
+  </section>
+
   <section id="tab-enquiries" hidden>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:20px">
       <div>
@@ -570,12 +651,173 @@ document.querySelectorAll(".tb").forEach(function (b) {
     document.querySelectorAll(".tb").forEach(function (x) { x.classList.toggle("on", x === b); });
     el("tab-members").hidden = b.dataset.tab !== "members";
     el("tab-results").hidden = b.dataset.tab !== "results";
+    el("tab-races").hidden = b.dataset.tab !== "races";
     el("tab-enquiries").hidden = b.dataset.tab !== "enquiries";
     el("tab-users").hidden = b.dataset.tab !== "users";
     if (b.dataset.tab === "results") loadRaces();
+    if (b.dataset.tab === "races") loadClubRaces();
     if (b.dataset.tab === "enquiries") loadEnquiries();
     if (b.dataset.tab === "users") loadUsers();
   });
+});
+
+/* ══════════════════ RACES ON THE WEBSITE ══════════════════
+   The public race pages used to be written into index.html, so changing a date
+   meant editing the site. They live in club_races now and the website reads
+   them, which is why this tab exists. Entries are deliberately not switchable
+   yet: the entry form and its payments are the next piece of work, and an Enter
+   button with nothing behind it would be worse than none. */
+
+var clubRaces = [];
+var crEditing = null;
+
+function crSay(msg){ el("crMsg").textContent = msg || ""; }
+
+async function loadClubRaces(){
+  crSay("Loading\u2026");
+  var r = await sb.from("club_races").select("*").order("sort_order").order("name");
+  if (r.error) { crSay("Could not load the races: " + r.error.message); return; }
+  clubRaces = r.data || [];
+  renderClubRaces();
+  crSay(clubRaces.length + " race" + (clubRaces.length === 1 ? "" : "s") + " on the website.");
+}
+
+function crWindow(x){
+  if (!x.entries_open) return x.status_note || "Entries closed";
+  var today = new Date().toISOString().slice(0,10);
+  if (x.entry_opens_at  && today < x.entry_opens_at ) return "Opens " + x.entry_opens_at;
+  if (x.entry_closes_at && today > x.entry_closes_at) return "Closed " + x.entry_closes_at;
+  return "Entries open";
+}
+
+function renderClubRaces(){
+  if (!clubRaces.length) {
+    el("crList").innerHTML = '<p class="muted" style="font-size:13.5px">No races yet. '
+      + 'Use <b>Add a race</b> to create one.</p>';
+    return;
+  }
+  el("crList").innerHTML = clubRaces.map(function (x) {
+    var live = x.entries_open && crWindow(x) === "Entries open";
+    return '<div class="lrow"><span style="flex:1">'
+      + '<span class="t">' + h(x.name) + '</span>'
+      + (x.published ? "" : ' <span class="chip" style="margin-left:8px">hidden</span>')
+      + '<br><span class="s">' + h(x.full_name || "") + (x.distance_label ? " \u00b7 " + h(x.distance_label) : "") + '</span>'
+      + "</span>"
+      + '<span class="chip ' + (live ? "good" : "") + '" style="margin-right:10px">' + h(crWindow(x)) + "</span>"
+      + '<button class="btn ghost sm" data-credit="' + h(x.id) + '">Edit</button></div>';
+  }).join("");
+}
+
+function crFactInputs(facts){
+  var f = Array.isArray(facts) ? facts : [];
+  var rows = "";
+  for (var i = 0; i < 4; i++) {
+    var pair = Array.isArray(f[i]) ? f[i] : ["", ""];
+    rows += '<label class="f">Label<input class="i" data-fact-l="' + i + '" maxlength="40" value="' + h(pair[0] || "") + '"></label>'
+          + '<label class="f">Value<input class="i" data-fact-v="' + i + '" maxlength="40" value="' + h(pair[1] || "") + '"></label>';
+  }
+  el("crFacts").innerHTML = rows;
+}
+
+function crOpen(x){
+  crEditing = x || null;
+  el("crFormTitle").textContent = x ? "Edit " + x.name : "Add a race";
+  el("crName").value   = x ? (x.name || "") : "";
+  el("crFull").value   = x ? (x.full_name || "") : "";
+  el("crKm").value     = x ? (x.distance_label || "") : "";
+  el("crTag").value    = x ? (x.tagline || "") : "";
+  el("crSince").value  = x ? (x.since_label || "") : "";
+  el("crOrder").value  = x ? (x.sort_order != null ? x.sort_order : 0) : (clubRaces.length + 1);
+  el("crBlurb").value  = x ? (x.blurb || "") : "";
+  el("crLong").value   = x ? (x.description || "") : "";
+  el("crStatus").value = x ? (x.status_note || "") : "Entries open nearer the time";
+  el("crEntriesOpen").checked = x ? x.entries_open === true : false;
+  el("crOpens").value  = x ? (x.entry_opens_at || "") : "";
+  el("crCloses").value = x ? (x.entry_closes_at || "") : "";
+  el("crLimit").value  = x && x.entry_limit != null ? x.entry_limit : "";
+  el("crDate").value   = x ? (x.next_event_date || "") : "";
+  el("crPublished").checked = x ? x.published === true : true;
+  crFactInputs(x ? x.facts : []);
+  el("crDelete").hidden = !x;
+  el("crFormMsg").textContent = "";
+  el("crForm").hidden = false;
+  el("crForm").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+el("crNew").addEventListener("click", function(){ crOpen(null); });
+el("crCancel").addEventListener("click", function(){ el("crForm").hidden = true; crEditing = null; });
+
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-credit]");
+  if (!b) return;
+  var x = clubRaces.filter(function (r) { return r.id === b.getAttribute("data-credit"); })[0];
+  if (x) crOpen(x);
+});
+
+function crSlug(name){
+  return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)
+      || ("race-" + Date.now());
+}
+
+el("crSave").addEventListener("click", async function () {
+  var name = el("crName").value.trim(), full = el("crFull").value.trim();
+  if (!name || !full) { el("crFormMsg").textContent = "A short name and a full name are both needed."; return; }
+
+  var facts = [];
+  for (var i = 0; i < 4; i++) {
+    var l = (document.querySelector('[data-fact-l="' + i + '"]') || {}).value || "";
+    var v = (document.querySelector('[data-fact-v="' + i + '"]') || {}).value || "";
+    if (l.trim() || v.trim()) facts.push([l.trim(), v.trim()]);
+  }
+
+  var row = {
+    name: name, full_name: full,
+    distance_label: el("crKm").value.trim() || null,
+    tagline: el("crTag").value.trim() || null,
+    since_label: el("crSince").value.trim() || null,
+    sort_order: Number(el("crOrder").value || 0),
+    blurb: el("crBlurb").value.trim() || null,
+    description: el("crLong").value.trim() || null,
+    facts: facts,
+    status_note: el("crStatus").value.trim() || null,
+    entries_open: el("crEntriesOpen").checked,
+    entry_opens_at: el("crOpens").value || null,
+    entry_closes_at: el("crCloses").value || null,
+    entry_limit: el("crLimit").value === "" ? null : Number(el("crLimit").value),
+    next_event_date: el("crDate").value || null,
+    published: el("crPublished").checked,
+    updated_at: new Date().toISOString()
+  };
+
+  var btn = this; btn.disabled = true; btn.textContent = "Saving\u2026";
+  var r;
+  if (crEditing) {
+    r = await sb.from("club_races").update(row).eq("id", crEditing.id);
+  } else {
+    row.slug = crSlug(name);
+    r = await sb.from("club_races").insert(row);
+  }
+  btn.disabled = false; btn.textContent = "Save";
+
+  if (r.error) {
+    el("crFormMsg").textContent = /duplicate|unique/i.test(r.error.message)
+      ? "There is already a race with that name."
+      : "Could not save that: " + r.error.message;
+    return;
+  }
+  el("crForm").hidden = true; crEditing = null;
+  await loadClubRaces();
+  crSay("Saved. The website shows this within a few seconds.");
+});
+
+el("crDelete").addEventListener("click", async function () {
+  if (!crEditing) return;
+  if (!confirm("Delete " + crEditing.name + " from the website?\n\nThis cannot be undone. "
+             + "To take it down without deleting it, untick \u201cShow this race on the website\u201d instead.")) return;
+  var r = await sb.from("club_races").delete().eq("id", crEditing.id);
+  if (r.error) { el("crFormMsg").textContent = "Could not delete that: " + r.error.message; return; }
+  el("crForm").hidden = true; crEditing = null;
+  await loadClubRaces();
 });
 
 /* ══════════════════ RESULTS ══════════════════
