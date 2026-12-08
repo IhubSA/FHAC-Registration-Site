@@ -99,6 +99,13 @@ tbody tr:hover{background:var(--ink3)}
 .linky:hover{filter:brightness(1.15)}
 input.code{font-family:"IBM Plex Mono",monospace;font-size:26px;letter-spacing:12px;text-align:center;
            padding-left:12px}
+/* The export format pair reads as one control, not two loose buttons. */
+.fmt{display:inline-flex}
+.fmt .btn{border-radius:0}
+.fmt .btn:first-child{border-radius:8px 0 0 8px}
+.fmt .btn:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
+.fmt .btn.on{background:var(--gold);color:#0A0D13;border-color:var(--gold);font-weight:600}
+
 /* Row-level actions a viewer must not be offered. */
 body.read-only [data-enq],
 body.read-only [data-del],
@@ -231,6 +238,10 @@ body.read-only [data-asa]{display:none !important}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn ghost sm" id="refresh">Refresh</button>
+        <span class="fmt" role="group" aria-label="Export format">
+          <button class="btn ghost sm on" data-fmt="xlsx" aria-pressed="true">Excel</button><button
+                  class="btn ghost sm" data-fmt="csv" aria-pressed="false">CSV</button>
+        </span>
         <button class="btn ghost sm" id="exportBasic">Export list</button>
         <button class="btn ghost sm" id="exportAsa">Export for ASA</button>
         <button class="btn ghost sm" id="askFamilies" hidden>Ask families for their details</button>
@@ -1837,27 +1848,104 @@ document.addEventListener("keydown", function (e) { if (e.key === "Escape") clos
 
 /* ───────── export ───────── */
 
-function csv(cols, data, name) {
-  var lines = [cols.map(function (c) { return c[0]; }).join(",")];
-  data.forEach(function (x) {
-    lines.push(cols.map(function (c) {
-      var v = c[1](x);
-      v = v == null ? "" : String(v);
-      return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-    }).join(","));
+var exportFmt = "xlsx";
+
+document.querySelector(".fmt").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-fmt]"); if (!b) return;
+  exportFmt = b.dataset.fmt;
+  Array.prototype.forEach.call(this.querySelectorAll("[data-fmt]"), function (n) {
+    var on = n.dataset.fmt === exportFmt;
+    n.classList.toggle("on", on);
+    n.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+});
+
+function save(blob, name) {
   var a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = name;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+}
+
+/* A column is [heading, value] or [heading, value, "n"] for a real number.
+   Amounts go out as numbers so a treasurer can total the column; everything
+   else stays text, because a reference like FHAC-00123 or a mobile starting
+   083 is mangled the moment a spreadsheet decides it is a number. */
+function exportRows(cols, data, base) {
+  var stamp = new Date().toISOString().slice(0, 10);
+  var head = cols.map(function (c) { return c[0]; });
+
+  // Raw values, as text. The spreadsheet branch converts what should be a
+  // number; the CSV branch keeps "1070.00" rather than turning it into 1070,
+  // because a CSV is as often read by a person as by a machine.
+  var body = data.map(function (x) {
+    return cols.map(function (c) {
+      var v = c[1](x);
+      return v == null ? "" : String(v);
+    });
+  });
+
+  if (exportFmt === "csv") {
+    var lines = [head].concat(body).map(function (r) {
+      return r.map(function (v) {
+        v = v == null ? "" : String(v);
+        return /[",\n\r;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      }).join(",");
+    });
+    // The BOM is what makes Excel read it as UTF-8 — without it "Chanté"
+    // opens as "ChantÃ©". CRLF keeps older Excel builds happy too.
+    var blob = new Blob(["\uFEFF" + lines.join("\r\n")],
+                        { type: "text/csv;charset=utf-8;" });
+    save(blob, base + "-" + stamp + ".csv");
+    return body.length;
+  }
+
+  // Numbers only here: in a spreadsheet an amount has to add up, and R1 070,00
+  // stored as text silently breaks every SUM the treasurer writes.
+  var grid = body.map(function (r) {
+    return r.map(function (v, i) {
+      if (cols[i][2] !== "n" || v === "") return v;
+      var n = Number(v);
+      return isNaN(n) ? v : n;
+    });
+  });
+
+  var ws = XLSX.utils.aoa_to_sheet([head].concat(grid));
+
+  // Show amounts to two decimals rather than 1070 for R1 070,00.
+  cols.forEach(function (c, i) {
+    if (c[2] !== "n") return;
+    for (var r = 1; r <= grid.length; r++) {
+      var cell = ws[XLSX.utils.encode_cell({ r: r, c: i })];
+      if (cell && cell.t === "n") cell.z = "0.00";
+    }
+  });
+
+  // Column widths from the content, so nothing opens as ###.
+  ws["!cols"] = head.map(function (h, i) {
+    var w = String(h).length;
+    body.forEach(function (r) { w = Math.max(w, String(r[i] == null ? "" : r[i]).length); });
+    return { wch: Math.min(Math.max(w + 2, 9), 42) };
+  });
+  // Filters on, because this list gets opened and sorted. (Freezing the header
+  // row is not something the free SheetJS build can write, so it is not
+  // attempted here rather than silently doing nothing.)
+  if (body.length) {
+    ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 },
+                                                         e: { r: body.length, c: head.length - 1 } }) };
+  }
+
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Members");
+  XLSX.writeFile(wb, base + "-" + stamp + ".xlsx");
+  return body.length;
 }
 
 el("exportBasic").addEventListener("click", function () {
   // No ID numbers here. A routine export should not produce a spreadsheet of
   // identity documents that then lives in somebody's email.
-  csv([
+  exportRows([
     ["First name", function (x) { return x.first_name; }],
     ["Surname", function (x) { return x.last_name; }],
     ["Family name", function (x) { return x.family_name; }],
@@ -1867,17 +1955,17 @@ el("exportBasic").addEventListener("click", function () {
     ["Mobile", function (x) { return x.mobile; }],
     ["Club year", function (x) { return x.club_year; }],
     ["Paid", function (x) { return x.payment_status === "paid" ? "yes" : "no"; }],
-    ["Amount", function (x) { return x.amount_cents ? (x.amount_cents / 100).toFixed(2) : ""; }],
+    ["Amount", function (x) { return x.amount_cents ? (x.amount_cents / 100).toFixed(2) : ""; }, "n"],
     ["Reference", function (x) { return x.reference; }],
     ["ASA number", function (x) { return x.asa_licence_number; }]
-  ], rows.filter(matches), "fhac-members.csv");
+  ], rows.filter(matches), "fhac-members");
 });
 
 el("exportAsa").addEventListener("click", function () {
   if (!window.confirm(
       "This export includes dates of birth and gender for ASA registration.\n\n"
       + "It still leaves out ID numbers. Send it only to ASA or WPA, and delete your copy afterwards.\n\nContinue?")) return;
-  csv([
+  exportRows([
     ["First name", function (x) { return x.first_name; }],
     ["Surname", function (x) { return x.last_name; }],
     ["Date of birth", function (x) { return x.date_of_birth; }],
@@ -1885,7 +1973,7 @@ el("exportAsa").addEventListener("click", function () {
     ["Email", function (x) { return x.member_email || x.email; }],
     ["Mobile", function (x) { return x.mobile; }],
     ["ASA number", function (x) { return x.asa_licence_number; }]
-  ], rows.filter(matches).filter(function (x) { return x.member_status === "active"; }), "fhac-asa.csv");
+  ], rows.filter(matches).filter(function (x) { return x.member_status === "active"; }), "fhac-asa");
 });
 
 /* ───────── boot ───────── */
