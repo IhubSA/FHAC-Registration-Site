@@ -42,9 +42,9 @@ svg.tick{display:block;margin:0 auto}
           stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
 
-  <h1>Thanks — that's your payment</h1>
+  <h1 id="headline">Thanks — that's your payment</h1>
 
-  <p>We're confirming it with the bank now. Your membership goes active the moment that comes back,
+  <p id="lede">We're confirming it with the bank now. Your membership goes active the moment that comes back,
   usually within a minute or two.</p>
 
   <p class="mute">A confirmation email is on its way. If it hasn't arrived in ten minutes, check your
@@ -52,7 +52,7 @@ svg.tick{display:block;margin:0 auto}
 
   <div class="ref" id="ref" hidden></div>
 
-  <div class="next">
+  <div class="next" id="next">
     <h2>While you're here</h2>
     <ul>
       <li>If you ordered an ASA licence, you'll be notified when it's ready for collection. Bring the
@@ -76,11 +76,28 @@ svg.tick{display:block;margin:0 auto}
 // webhook is what marks a membership paid.
 (function () {
   try {
-    var ref = new URLSearchParams(window.location.search).get("ref");
+    var q = new URLSearchParams(window.location.search);
+    var ref = q.get("ref");
     if (ref && /^[0-9a-f-]{8,40}$/i.test(ref)) {
       var n = document.getElementById("ref");
       n.textContent = "Reference " + ref;
       n.hidden = false;
+    }
+
+    // Race entries come back here too, and the membership copy would be wrong
+    // for them. Same caution applies: the webhook, not this page, confirms it.
+    if (q.get("entry")) {
+      document.getElementById("headline").textContent = "Thanks — that's your entry";
+      document.getElementById("lede").textContent =
+        "We're confirming the payment with the bank now. Your entry is confirmed the moment that "
+        + "comes back, usually within a minute or two, and we'll email you the details.";
+      document.getElementById("next").innerHTML =
+        '<h2>Before race day<\/h2><ul>'
+        + '<li>Keep the confirmation email — it carries your entry reference.<\/li>'
+        + '<li>If you entered without an ASA or WPA licence number, a temporary licence is included '
+        + 'and is issued to you at registration.<\/li>'
+        + '<li>Registration times, the start venue and any compulsory kit are on the race page and '
+        + 'in the email we send closer to the day.<\/li><\/ul>';
     }
   } catch (e) { /* the page reads fine without it */ }
 })();

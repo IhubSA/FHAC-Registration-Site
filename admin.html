@@ -412,6 +412,23 @@ body.read-only [data-asa]{display:none !important}
     <div id="crList" class="stack g12"></div>
     <p class="muted" id="crMsg" style="font-size:13px;margin-top:14px"></p>
 
+    <!-- entrants -->
+    <div class="panel pad stack g16" id="crEntrants" hidden style="margin-top:20px">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <h2 style="font-size:17px;margin:0" id="crEntTitle">Entrants</h2>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost sm" id="crEntExport">Export entrants</button>
+          <button class="btn ghost sm" id="crEntClose">Close</button>
+        </div>
+      </div>
+      <p class="muted" id="crEntMsg" style="font-size:13px;margin:0"></p>
+      <div class="tw"><table class="tbl" id="crEntTable">
+        <thead><tr><th>Name</th><th>Distance</th><th>Club</th><th>Licence</th>
+          <th class="num">Paid</th><th>Status</th><th>Entered</th></tr></thead>
+        <tbody id="crEntRows"></tbody>
+      </table></div>
+    </div>
+
     <!-- editor -->
     <div class="panel pad stack g16" id="crForm" hidden style="margin-top:20px">
       <div class="row" style="justify-content:space-between;align-items:center">
@@ -443,11 +460,18 @@ body.read-only [data-asa]{display:none !important}
       <p class="eyebrow m" style="margin:0">The four facts</p>
       <div class="grid c2" style="gap:14px" id="crFacts"></div>
 
+      <p class="eyebrow m" style="margin:0">Distances and fees</p>
+      <p class="muted" style="font-size:13px;margin:0">Each distance a runner can enter, and what it costs.
+        Leave this empty for a race that takes no entries.</p>
+      <div id="crDist" class="stack g12"></div>
+      <button type="button" class="btn ghost sm" id="crAddDist" style="align-self:flex-start">+ Add a distance</button>
+
+      <label class="f">Temporary licence fee
+        <span class="hint">Charged automatically to anyone entering without an ASA licence number. Leave 0 for none.</span>
+        <input class="i" id="crTempFee" type="number" min="0" step="1"></label>
+
       <p class="eyebrow m" style="margin:0">Entries</p>
-      <div class="note" style="border-left-color:var(--warn)"><span><b style="color:var(--warn)">Not
-        connected yet.</b> The entry form and its payments are still being built, so leave this switched
-        off. Everything above is live on the website now.</span></div>
-      <label class="opt"><input type="checkbox" id="crEntriesOpen" disabled>
+      <label class="opt"><input type="checkbox" id="crEntriesOpen">
         <span style="flex:1"><span class="ot">Entries are open</span>
         <span class="os">When this is on and today falls inside the dates below, an Enter button
         appears on the website by itself.</span></span></label>
@@ -673,11 +697,16 @@ var crEditing = null;
 
 function crSay(msg){ el("crMsg").textContent = msg || ""; }
 
+var clubDistances = [];   // every distance, for all races
+var crDistDraft = [];     // what the open editor is holding
+
 async function loadClubRaces(){
   crSay("Loading\u2026");
   var r = await sb.from("club_races").select("*").order("sort_order").order("name");
   if (r.error) { crSay("Could not load the races: " + r.error.message); return; }
   clubRaces = r.data || [];
+  var d = await sb.from("race_distances").select("*").order("sort_order");
+  clubDistances = d.error ? [] : (d.data || []);
   renderClubRaces();
   crSay(clubRaces.length + " race" + (clubRaces.length === 1 ? "" : "s") + " on the website.");
 }
@@ -704,6 +733,7 @@ function renderClubRaces(){
       + '<br><span class="s">' + h(x.full_name || "") + (x.distance_label ? " \u00b7 " + h(x.distance_label) : "") + '</span>'
       + "</span>"
       + '<span class="chip ' + (live ? "good" : "") + '" style="margin-right:10px">' + h(crWindow(x)) + "</span>"
+      + '<button class="btn ghost sm" data-crent="' + h(x.id) + '" style="margin-right:6px">Entrants</button>'
       + '<button class="btn ghost sm" data-credit="' + h(x.id) + '">Edit</button></div>';
   }).join("");
 }
@@ -718,6 +748,51 @@ function crFactInputs(facts){
   }
   el("crFacts").innerHTML = rows;
 }
+
+function renderCrDist(){
+  var box = el("crDist");
+  if (!crDistDraft.length) {
+    box.innerHTML = '<p class="muted" style="font-size:13px">No distances yet \u2014 this race takes no entries.</p>';
+    return;
+  }
+  box.innerHTML = crDistDraft.map(function (d, i) {
+    return '<div class="grid" style="grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end" data-di="' + i + '">'
+      + '<label class="f">Name<span class="hint">e.g. Red Hill Marathon</span>'
+      +   '<input class="i" data-dk="name" value="' + h(d.name || "") + '" maxlength="60"></label>'
+      + '<label class="f">Distance (km)<input class="i" data-dk="distance_km" type="number" step="0.1" min="0" value="'
+      +   (d.distance_km != null ? h(String(d.distance_km)) : "") + '"></label>'
+      + '<label class="f">Fee (R)<input class="i" data-dk="fee_rands" type="number" step="1" min="0" value="'
+      +   (d.fee_cents != null ? h(String(d.fee_cents / 100)) : "") + '"></label>'
+      + '<button type="button" class="btn ghost sm" data-ddel="' + i + '">Remove</button>'
+      + "</div>";
+  }).join("");
+}
+
+/* Read the inputs back before anything that redraws them, or typing is lost. */
+function syncCrDist(){
+  Array.prototype.forEach.call(el("crDist").querySelectorAll("[data-di]"), function (row) {
+    var i = Number(row.dataset.di);
+    if (!crDistDraft[i]) return;
+    var g = function (k) { var n = row.querySelector('[data-dk="' + k + '"]'); return n ? n.value : ""; };
+    crDistDraft[i].name = g("name");
+    crDistDraft[i].distance_km = g("distance_km") === "" ? null : Number(g("distance_km"));
+    crDistDraft[i].fee_cents = g("fee_rands") === "" ? 0 : Math.round(Number(g("fee_rands")) * 100);
+  });
+}
+
+el("crAddDist").addEventListener("click", function(){
+  syncCrDist();
+  crDistDraft.push({ name: "", distance_km: null, fee_cents: 0, sort_order: crDistDraft.length + 1, active: true });
+  renderCrDist();
+});
+
+el("crDist").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-ddel]");
+  if (!b) return;
+  syncCrDist();
+  crDistDraft.splice(Number(b.getAttribute("data-ddel")), 1);
+  renderCrDist();
+});
 
 function crOpen(x){
   crEditing = x || null;
@@ -738,6 +813,12 @@ function crOpen(x){
   el("crDate").value   = x ? (x.next_event_date || "") : "";
   el("crPublished").checked = x ? x.published === true : true;
   crFactInputs(x ? x.facts : []);
+  el("crTempFee").value = x && x.temp_licence_fee_cents ? x.temp_licence_fee_cents / 100 : 0;
+  crDistDraft = x
+    ? clubDistances.filter(function (d) { return d.race_id === x.id; })
+        .map(function (d) { return { id: d.id, name: d.name, distance_km: d.distance_km, fee_cents: d.fee_cents, sort_order: d.sort_order, active: d.active }; })
+    : [];
+  renderCrDist();
   el("crDelete").hidden = !x;
   el("crFormMsg").textContent = "";
   el("crForm").hidden = false;
@@ -785,9 +866,28 @@ el("crSave").addEventListener("click", async function () {
     entry_closes_at: el("crCloses").value || null,
     entry_limit: el("crLimit").value === "" ? null : Number(el("crLimit").value),
     next_event_date: el("crDate").value || null,
+    temp_licence_fee_cents: Math.round(Number(el("crTempFee").value || 0) * 100),
     published: el("crPublished").checked,
     updated_at: new Date().toISOString()
   };
+
+  syncCrDist();
+  var named = crDistDraft.filter(function (d) { return (d.name || "").trim(); });
+  if (row.entries_open && !named.length) {
+    el("crFormMsg").textContent = "Entries cannot open until at least one distance with a fee is set.";
+    return;
+  }
+  // A distance with no fee takes an entrant all the way to the payment step and
+  // is then refused by the server, so it is caught here instead.
+  if (row.entries_open) {
+    var free = named.filter(function (d) { return !(Number(d.fee_cents) > 0); })
+                    .map(function (d) { return d.name.trim(); });
+    if (free.length) {
+      el("crFormMsg").textContent = "These distances have no fee, so nobody can enter them: "
+        + free.join(", ") + ".";
+      return;
+    }
+  }
 
   var btn = this; btn.disabled = true; btn.textContent = "Saving\u2026";
   var r;
@@ -805,6 +905,43 @@ el("crSave").addEventListener("click", async function () {
       : "Could not save that: " + r.error.message;
     return;
   }
+
+  // The race id, whether it was just created or already existed.
+  var raceId = crEditing ? crEditing.id : null;
+  if (!raceId) {
+    var found = await sb.from("club_races").select("id").eq("slug", row.slug).maybeSingle();
+    raceId = found.data ? found.data.id : null;
+  }
+
+  if (raceId) {
+    // Distances the club removed in the editor. Deleted rather than hidden,
+    // but only when nothing has entered on them — an entry points at its
+    // distance, and losing that would orphan a paid entrant.
+    var keptIds = named.filter(function (d) { return d.id; }).map(function (d) { return d.id; });
+    var existing = clubDistances.filter(function (d) { return d.race_id === raceId; });
+    for (var i = 0; i < existing.length; i++) {
+      if (keptIds.indexOf(existing[i].id) !== -1) continue;
+      var used = await sb.from("race_entries").select("id", { count: "exact", head: true })
+                        .eq("distance_id", existing[i].id);
+      if ((used.count || 0) > 0) {
+        await sb.from("race_distances").update({ active: false }).eq("id", existing[i].id);
+      } else {
+        await sb.from("race_distances").delete().eq("id", existing[i].id);
+      }
+    }
+
+    for (var j = 0; j < named.length; j++) {
+      var d = named[j];
+      var payload = {
+        race_id: raceId, name: d.name.trim(),
+        distance_km: d.distance_km, fee_cents: d.fee_cents || 0,
+        sort_order: j + 1, active: true
+      };
+      if (d.id) await sb.from("race_distances").update(payload).eq("id", d.id);
+      else      await sb.from("race_distances").insert(payload);
+    }
+  }
+
   el("crForm").hidden = true; crEditing = null;
   await loadClubRaces();
   crSay("Saved. The website shows this within a few seconds.");
@@ -818,6 +955,86 @@ el("crDelete").addEventListener("click", async function () {
   if (r.error) { el("crFormMsg").textContent = "Could not delete that: " + r.error.message; return; }
   el("crForm").hidden = true; crEditing = null;
   await loadClubRaces();
+});
+
+/* ───── entrants for one race ───── */
+var crEntRace = null, crEntList = [];
+
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-crent]");
+  if (!b) return;
+  var x = clubRaces.filter(function (r) { return r.id === b.getAttribute("data-crent"); })[0];
+  if (x) showEntrants(x);
+});
+
+el("crEntClose").addEventListener("click", function () { el("crEntrants").hidden = true; });
+
+async function showEntrants(race) {
+  crEntRace = race;
+  el("crEntTitle").textContent = "Entrants \u2014 " + race.name;
+  el("crEntRows").innerHTML = "";
+  el("crEntMsg").textContent = "Loading\u2026";
+  el("crEntrants").hidden = false;
+  el("crEntrants").scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  var r = await sb.from("race_entries").select("*").eq("race_id", race.id).order("created_at", { ascending: false });
+  if (r.error) { el("crEntMsg").textContent = "Could not load the entrants: " + r.error.message; return; }
+  crEntList = r.data || [];
+
+  var dName = {};
+  clubDistances.forEach(function (d) { dName[d.id] = d.name; });
+
+  if (!crEntList.length) {
+    el("crEntMsg").textContent = "Nobody has entered yet.";
+    return;
+  }
+
+  var paid = crEntList.filter(function (x) { return x.payment_status === "paid"; });
+  var money = paid.reduce(function (t, x) { return t + (x.amount_cents || 0); }, 0);
+  el("crEntMsg").textContent = crEntList.length + " entries \u00b7 " + paid.length + " paid \u00b7 "
+    + rands(money) + " collected"
+    + (race.entry_limit ? " \u00b7 limit " + race.entry_limit : "");
+
+  el("crEntRows").innerHTML = crEntList.map(function (x) {
+    return "<tr>"
+      + "<td><div style='font-weight:600'>" + h(x.first_name + " " + x.last_name) + "</div>"
+      +   "<div class='muted' style='font-size:12.5px'>" + h(x.email) + "</div></td>"
+      + "<td>" + h(dName[x.distance_id] || "\u2014") + "</td>"
+      + "<td>" + h(x.club_name || "\u2014") + "</td>"
+      + "<td>" + (x.licence_number ? h(x.licence_number)
+                 : '<span class="chip warn">temporary</span>') + "</td>"
+      + "<td class='num'>" + rands(x.amount_cents) + "</td>"
+      + "<td>" + (x.payment_status === "paid"
+                 ? '<span class="chip good">Paid</span>'
+                 : '<span class="chip">' + h(x.method === "eft" ? "EFT awaited" : "Unfinished") + "</span>") + "</td>"
+      + "<td class='num muted'>" + day(x.created_at) + "</td>"
+      + "</tr>";
+  }).join("");
+}
+
+el("crEntExport").addEventListener("click", function () {
+  if (!crEntList.length) { alert("There is nobody to export yet."); return; }
+  var dName = {};
+  clubDistances.forEach(function (d) { dName[d.id] = d.name; });
+  exportRows([
+    ["First name",    function (x) { return x.first_name; }],
+    ["Surname",       function (x) { return x.last_name; }],
+    ["Distance",      function (x) { return dName[x.distance_id] || ""; }],
+    ["Date of birth", function (x) { return x.date_of_birth; }],
+    ["Age",           function (x) { return ageOn(x.date_of_birth); }, "n"],
+    ["Gender",        function (x) { return x.gender; }],
+    ["Club",          function (x) { return x.club_name; }],
+    ["Licence",       function (x) { return x.licence_number || "temporary"; }],
+    ["Email",         function (x) { return x.email; }],
+    ["Mobile",        function (x) { return x.mobile; }],
+    ["Emergency contact", function (x) { return x.emergency_contact_name; }],
+    ["Emergency number",  function (x) { return x.emergency_contact_number; }],
+    ["Medical notes", function (x) { return x.medical_notes; }],
+    ["Shirt",         function (x) { return x.shirt_size; }],
+    ["Paid",          function (x) { return x.payment_status === "paid" ? "yes" : "no"; }],
+    ["Amount",        function (x) { return (x.amount_cents / 100).toFixed(2); }, "n"],
+    ["Reference",     function (x) { return x.reference; }]
+  ], crEntList, "fhac-entrants-" + (crEntRace ? crEntRace.slug : "race"));
 });
 
 /* ══════════════════ RESULTS ══════════════════

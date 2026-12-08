@@ -945,173 +945,107 @@ footer.site a:hover{color:var(--gold)}
 </div>
 
 
-<!-- ═══════════════ ENTER (registration flow) ═══════════════ -->
+<!-- ═══════════════ ENTER A RACE ═══════════════ -->
 <div class="page" id="p-enter">
-  <section class="band" style="padding-bottom:clamp(24px,3vw,32px)"><div class="wrap">
-    <div class="row" style="justify-content:space-between;gap:16px;align-items:flex-end">
-      <div class="stack g12">
-        <p class="eyebrow">Race entry</p>
-        <h1 class="d2">Peninsula Ultra<br>Fun Run 2027</h1>
-        <div class="row" style="gap:7px">
-          <span class="chip gold">65 km</span><span class="chip">Sat 16 Oct 2027</span>
-          <span class="chip">Cape Point &rarr; Waterfront</span><span class="chip warn">16 places left</span>
-        </div>
-      </div>
-      <div class="panel pad" style="min-width:200px">
-        <div class="eyebrow m">Entries close</div>
-        <div class="d3 num" style="margin-top:6px;color:var(--gold)">21 days</div>
-        <div class="muted" style="font-size:12.5px;margin-top:4px">or when the entry cap is reached</div>
-      </div>
-    </div>
+  <section class="band" style="padding-bottom:clamp(24px,3vw,32px)"><div class="wrap stack g16">
+    <p class="eyebrow">Race entry</p>
+    <h1 class="d2" id="entTitle">Enter a race</h1>
+    <div class="row" style="gap:7px" id="entChips"></div>
   </div></section>
 
   <section class="band" style="padding-top:0;padding-bottom:clamp(60px,8vw,90px)"><div class="wrap">
     <div class="stepnow" id="entStepsnow"><div class="sl"><span class="sc"></span><span class="st"></span></div><div class="sbar"><i style="width:0"></i></div></div>
     <div class="steps" id="entSteps">
-      <div class="step now" data-s="1"><span class="b">1</span>Event</div>
-      <div class="step" data-s="2"><span class="b">2</span>Runner</div>
-      <div class="step" data-s="3"><span class="b">3</span>Qualifier &amp; volunteer</div>
-      <div class="step" data-s="4"><span class="b">4</span>Indemnity</div>
-      <div class="step" data-s="5"><span class="b">5</span>Payment</div>
+      <div class="step now" data-s="1"><span class="b">1</span>Distance</div>
+      <div class="step" data-s="2"><span class="b">2</span>Your details</div>
+      <div class="step" data-s="3"><span class="b">3</span>Indemnity &amp; payment</div>
     </div>
 
-    <div class="grid split" id="entGrid">
-      <div class="panel pad stack g24" style="min-height:440px">
+    <div class="grid split">
+      <div class="panel pad stack g24" style="min-height:420px">
 
         <div class="estep" data-s="1">
           <div class="stack g16">
-            <h3 class="d4">Which event are you entering?</h3>
-            <div class="stack g12" id="evOpts"></div>
-            <div class="note red"><span><b style="color:#FF8B87">PUFfeR is not an open race.</b> You must have finished an ultra of 50&nbsp;km or more in the six months before race day, have real mountain running experience, attend the pre-race briefing, and nominate a volunteer for checkpoint duty.</span></div>
+            <h3 class="d4">Which distance?</h3>
+            <div class="stack g12" id="entDist"></div>
           </div>
         </div>
 
         <div class="estep" data-s="2" hidden>
           <div class="stack g16">
-            <h3 class="d4">Runner details</h3>
+            <h3 class="d4">Your details</h3>
             <div class="grid c2" style="gap:14px">
-              <label class="f" for="eFirst">First name<input class="i" id="eFirst" value="Thandi"></label>
-              <label class="f" for="eLast">Surname<input class="i" id="eLast" value="Mokoena"></label>
-              <label class="f" for="eClub">Club<input class="i" id="eClub" value="Fish Hoek AC"></label>
-              <label class="f" for="eLicence">ASA / WPA licence number <span class="hint">Checked against the WPA register</span><input class="i num" id="eLicence" value="WPA 24 118 907"></label>
-              <label class="f" for="eDob">Date of birth<input class="i" id="eDob" type="date" value="1988-04-12"></label>
-              <label class="f" for="eCat">Age category on race day<select class="i" id="eCat"><option>Senior (20&ndash;39)</option><option selected>Master (40&ndash;49)</option><option>Grand master (50&ndash;59)</option><option>Veteran (60+)</option></select></label>
-              <label class="f" for="eShirt">Shirt size<select class="i" id="eShirt"><option>XS</option><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>2XL</option></select></label>
-              <label class="f" for="eMed">Medical notes <span class="hint">Seen by race medics only</span><input class="i" id="eMed" placeholder="Allergies, medication, none"></label>
-              <label class="f" for="eEmgN">Emergency contact name<input class="i" id="eEmgN" placeholder="Full name"></label>
-              <label class="f" for="eEmgC">Emergency contact number<input class="i" id="eEmgC" placeholder="082 000 0000"></label>
+              <label class="f">First name *<input class="i" id="eFirst"></label>
+              <label class="f">Surname *<input class="i" id="eLast"></label>
+              <label class="f">Email *<span class="hint">Your entry confirmation goes here</span><input class="i" id="eEmail" type="email"></label>
+              <label class="f">Mobile *<input class="i" id="eCell" inputmode="tel"></label>
+              <label class="f">Date of birth *<span class="hint">Sets your age category</span><input class="i" id="eDob" type="date"></label>
+              <label class="f">Gender *<span class="hint">Results are run in male and female categories</span>
+                <select class="i" id="eGender">
+                  <option value="">Choose&hellip;</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="undisclosed">Rather not say</option>
+                </select></label>
+              <label class="f">Club<span class="hint">Leave blank if unattached</span><input class="i" id="eClub"></label>
+              <label class="f">ASA / WPA licence number
+                <span class="hint">No licence? A temporary one is added automatically</span>
+                <input class="i num" id="eLicence"></label>
+              <label class="f">Emergency contact name *<input class="i" id="eEmgN"></label>
+              <label class="f">Emergency contact number *<input class="i" id="eEmgC" inputmode="tel"></label>
+              <label class="f">Shirt size<select class="i" id="eShirt">
+                  <option value="">Not needed</option><option>XS</option><option>S</option>
+                  <option>M</option><option>L</option><option>XL</option><option>2XL</option>
+                </select></label>
+              <label class="f">Medical notes<span class="hint">Seen by race medics only</span>
+                <input class="i" id="eMed" placeholder="Allergies, medication, or none"></label>
             </div>
+            <div class="note" id="eTempNote" hidden><span></span></div>
           </div>
         </div>
 
         <div class="estep" data-s="3" hidden>
-          <div class="stack g24">
-            <div class="stack g16">
-              <h3 class="d4">Your qualifying run</h3>
-              <p class="muted" style="font-size:14px;margin-top:-6px">An ultra of 50&nbsp;km or longer, finished within six months of race day. We verify it against the event's official results.</p>
-              <div class="grid c2" style="gap:14px">
-                <label class="f" for="qRace">Qualifying event<select class="i" id="qRace"><option selected>Two Oceans Ultra Marathon</option><option>Comrades Marathon</option><option>Addo Elephant Trail Run</option><option>Table Mountain Challenge</option><option>Other &mdash; I'll upload proof</option></select></label>
-                <label class="f" for="qDate">Date completed<input class="i" id="qDate" type="date" value="2027-04-03"></label>
-                <label class="f" for="qTime">Finish time<input class="i num" id="qTime" value="05:41:22"></label>
-                <label class="f" for="qNum">Race number<input class="i num" id="qNum" value="11408"></label>
-              </div>
-              <div class="note good"><span><b style="color:var(--good)">Matched.</b> Two Oceans Ultra 2027, bib 11408, 05:41:22 &mdash; found in the official results. Nothing further needed.</span></div>
+          <div class="stack g16">
+            <h3 class="d4">Indemnity</h3>
+            <div class="panel pad" style="background:var(--bg);max-height:220px;overflow:auto">
+              <p class="muted" style="font-size:13.5px;line-height:1.75;margin:0" id="eIndemnity"></p>
             </div>
-            <hr class="hr">
-            <div class="stack g16">
-              <h3 class="d4">Nominate your volunteer</h3>
-              <p class="muted" style="font-size:14px;margin-top:-6px">Every entrant provides one person for checkpoint duty. Your entry isn't confirmed until they accept.</p>
-              <div class="grid c2" style="gap:14px">
-                <label class="f" for="vName">Volunteer name<input class="i" id="vName" placeholder="Who's coming with you?"></label>
-                <label class="f" for="vCell">Their mobile<input class="i" id="vCell" placeholder="082 000 0000"></label>
-                <label class="f" for="vCp">Preferred checkpoint<select class="i" id="vCp"><option>No preference</option><option>CP1 &mdash; Smitswinkel</option><option selected>CP2 &mdash; Red Hill</option><option>CP3 &mdash; Silvermine</option><option>CP4 &mdash; Constantia Nek</option><option>Finish &mdash; Hamilton's RFC</option></select></label>
-                <label class="f" for="vShift">Shift<select class="i" id="vShift"><option selected>Whatever's needed</option><option>Early (04:00&ndash;10:00)</option><option>Late (10:00&ndash;17:00)</option></select></label>
-              </div>
-              <p class="muted" style="font-size:12.5px">They'll get an SMS with a one-tap accept link. You can swap them out any time before the briefing.</p>
+            <label class="opt"><input type="checkbox" id="eAccept">
+              <span style="flex:1"><span class="ot">I accept the indemnity</span>
+              <span class="os">I enter at my own risk and will follow the instructions of marshals, medics and the race director.</span></span></label>
+            <label class="opt"><input type="checkbox" id="eConsent">
+              <span style="flex:1"><span class="ot">The club may hold my details for this race</span>
+              <span class="os">Used for the entry list, results and emergencies. <a href="#" data-go="popia" style="color:var(--gold)">How your details are used</a>.</span></span></label>
+
+            <h3 class="d4" style="margin-top:8px">How would you like to pay?</h3>
+            <div class="stack g12" id="eMethod">
+              <label class="opt sel" data-emethod="card"><input type="radio" name="emethod" checked>
+                <span style="flex:1"><span class="ot">Card</span><span class="os">Visa or Mastercard on Yoco&rsquo;s secure page. Your entry is confirmed straight away.</span></span></label>
+              <label class="opt" data-emethod="eft"><input type="radio" name="emethod">
+                <span style="flex:1"><span class="ot">EFT</span><span class="os">We email the banking details and your reference. Confirmed once the transfer arrives.</span></span></label>
             </div>
+            <div class="note red" id="entError" hidden></div>
           </div>
         </div>
 
         <div class="estep" data-s="4" hidden>
-          <div class="stack g16">
-            <h3 class="d4">Indemnity and race rules</h3>
-            <div class="panel pad raised" style="max-height:230px;overflow:auto;font-size:13.5px;line-height:1.65;color:#C3CAD7">
-              <p style="margin-bottom:10px"><b>1. Risk.</b> The route crosses Table Mountain National Park and Silvermine over exposed mountain terrain, in weather that changes without warning. I enter at my own risk and accept full responsibility for my own safety.</p>
-              <p style="margin-bottom:10px"><b>2. Experience.</b> I confirm I have substantial mountain running experience and can navigate the route in poor visibility.</p>
-              <p style="margin-bottom:10px"><b>3. Cut-offs.</b> I will retire at any checkpoint where I miss the cut-off, and I will follow any instruction from a marshal, medic or the race director.</p>
-              <p style="margin-bottom:10px"><b>4. Mandatory kit.</b> I will carry the full kit list &mdash; jacket, space blanket, charged phone, whistle, and 1&nbsp;litre of water &mdash; and accept that I'll be stopped without it.</p>
-              <p style="margin-bottom:10px"><b>5. Environment.</b> Zero tolerance on littering. Dropping anything on the route, including a gel sachet, means immediate disqualification and no future entry.</p>
-              <p><b>6. Briefing.</b> Attendance at the pre-race briefing is compulsory. No briefing, no start.</p>
-            </div>
-            <div class="stack g12">
-              <label class="opt" id="ix1"><input type="checkbox" class="ind"><span style="flex:1"><span class="ot">I accept the indemnity and race rules above</span></span></label>
-              <label class="opt" id="ix2"><input type="checkbox" class="ind"><span style="flex:1"><span class="ot">I will attend the compulsory pre-race briefing</span><span class="os">Thursday 14 October, 18:30, Hamilton's Rugby Club</span></span></label>
-              <label class="opt" id="ix3"><input type="checkbox" class="ind"><span style="flex:1"><span class="ot">I will carry the full mandatory kit list</span></span></label>
-            </div>
-          </div>
-        </div>
-
-        <div class="estep" data-s="5" hidden>
-          <div class="stack g16">
-            <h3 class="d4">Payment</h3>
-            <div class="stack g12">
-              <label class="opt sel"><input type="radio" name="pay" checked><span style="flex:1"><span class="ot">Card</span><span class="os">Visa, Mastercard &mdash; processed by Yoco</span></span></label>
-              <label class="opt"><input type="radio" name="pay"><span style="flex:1"><span class="ot">Instant EFT</span><span class="os">Capitec, FNB, Absa, Standard Bank, Nedbank</span></span></label>
-              <label class="opt"><input type="radio" name="pay"><span style="flex:1"><span class="ot">SnapScan</span><span class="os">Scan the code on the confirmation screen</span></span></label>
-            </div>
-            <div class="note">Entry fees are not refundable, but your place can be transferred to another qualified runner up to seven days before the race from your entry page.</div>
-          </div>
-        </div>
-
-        <div class="estep" data-s="6" hidden>
-          <div class="stack g24" style="text-align:center;padding-block:20px">
-            <div>
-              <svg width="56" height="56" viewBox="0 0 56 56" style="margin-inline:auto;display:block" aria-hidden="true">
-                <circle cx="28" cy="28" r="26" fill="#3DD68C1F" stroke="#3DD68C" stroke-width="2"/>
-                <path d="M17 29l8 8 15-17" fill="none" stroke="#3DD68C" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
-            <div class="stack g8">
-              <h3 class="d3">You're in</h3>
-              <p class="muted">Entry 165 of 180 &mdash; PUFfeR 2027</p>
-            </div>
-            <div class="panel pad raised" style="max-width:330px;margin-inline:auto;width:100%">
-              <div class="eyebrow m">Your race number</div>
-              <div class="d1 num" style="color:var(--gold);font-size:64px;margin-top:8px">147</div>
-              <hr class="hr" style="margin-block:16px">
-              <div class="stack g8" style="font-size:13px;text-align:left">
-                <div class="row" style="justify-content:space-between"><span class="muted">Runner</span><span>Thandi Mokoena</span></div>
-                <div class="row" style="justify-content:space-between"><span class="muted">Licence</span><span class="num">WPA 24 118 907</span></div>
-                <div class="row" style="justify-content:space-between"><span class="muted">Qualifier</span><span class="chip good">Verified</span></div>
-                <div class="row" style="justify-content:space-between"><span class="muted">Volunteer</span><span class="chip warn">Awaiting reply</span></div>
-                <div class="row" style="justify-content:space-between"><span class="muted">Briefing</span><span>Thu 14 Oct, 18:30</span></div>
-              </div>
-            </div>
-            <p class="muted" style="font-size:13px;max-width:44ch;margin-inline:auto">Confirmation is in your inbox with the kit list, the route GPX and your checkpoint cut-offs. Bring ID to registration.</p>
-            <div class="row" style="justify-content:center;gap:10px">
-              <a class="btn btn-ghost btn-sm" href="#" data-go="volunteer">Volunteer board</a>
-              <a class="btn btn-ghost btn-sm" href="#" data-go="home">Back to the club</a>
-            </div>
-          </div>
+          <div class="stack g24" id="entResult"></div>
         </div>
 
         <div class="row" style="justify-content:space-between;gap:12px;margin-top:auto;padding-top:20px;border-top:1px solid var(--line1)" id="entNav">
-          <button class="btn btn-ghost btn-sm" id="entBack" disabled>Back</button>
-          <button class="btn btn-gold" id="entNext">Continue</button>
+          <button class="btn btn-ghost btn-sm" id="eBack" disabled>Back</button>
+          <button class="btn btn-gold" id="eNext">Continue</button>
         </div>
       </div>
 
       <div class="panel pad stack g16 sticky">
-        <p class="eyebrow m">Entry summary</p>
+        <p class="eyebrow m">Your entry</p>
         <div class="stack g12" id="entSummary"></div>
         <hr class="hr">
         <div class="row" style="justify-content:space-between;align-items:baseline">
           <span style="font-weight:600">Total</span>
-          <span class="d3" style="color:var(--gold)" id="entTotal">R 1 350</span>
+          <span class="d3" style="color:var(--gold)" id="entTotal">R 0</span>
         </div>
-        <hr class="hr">
-        <p class="eyebrow m">Cut-offs</p>
-        <div class="stack g8" style="font-size:12.5px" id="cutoffs"></div>
       </div>
     </div>
   </div></section>
@@ -1447,13 +1381,6 @@ var MEMBERS=[
  {id:"senior",name:"Senior, over 70",price:0,sub:"Free. Speak to the membership secretary at the club."}
 ];
 
-var EVENTS=[
- {id:"puffer",t:"PUFfeR",s:"The original route — Cape Point to Hamilton's Rugby Club, 65 km.",p:1350},
- {id:"tougher",t:"Tougher PUFfeR",s:"Out and back. 130 km. Fifteen entries only, by application.",p:1850},
- {id:"ruffer",t:"RuFfeR PUFfeR",s:"Minimal road — the trail-purist variant over the same terrain.",p:1350}
-];
-
-var CUTOFFS=[["CP1 Smitswinkel","12 km","07:30"],["CP2 Red Hill","24 km","09:45"],["CP3 Silvermine","38 km","12:30"],["CP4 Constantia Nek","48 km","15:00"],["Maclear's Beacon","56 km","17:30"],["Finish","65 km","18:00"]];
 
 
 
@@ -1497,6 +1424,7 @@ document.addEventListener("click",function(e){
   if(!t) return;
   e.preventDefault();
   closeDrawer();
+  if(t.dataset.raceEnter) entStart(t.dataset.raceEnter);
   go(t.dataset.go);
 });
 
@@ -1641,6 +1569,14 @@ function loadRaces(){
           closesAt: x.entry_closes_at || null,
           entryLimit: x.entry_limit || null,
           entryNote:  x.entry_note || "",
+          // The entry form needs the real row id (the slug is only for the URL),
+          // plus the fees it will quote. The fee is re-read server-side before
+          // anything is charged, so this copy is for display only.
+          uuid: x.id,
+          tempFee: x.temp_licence_fee_cents || 0,
+          indemnity: x.indemnity_text || "",
+          eventDate: x.next_event_date || null,
+          dists: [],
           // The chip on the home card: green once entries are actually open.
           status: null
         };
@@ -1650,8 +1586,24 @@ function loadRaces(){
       });
       renderRaceCards();
       renderRaceLong();
+      return loadRaceDistances();
     })
     .catch(function(e){ console.warn("Could not load races; showing the built-in copy.", e); });
+}
+
+/* Distances and their fees, hung off the race they belong to. Read-only here —
+   enter-race prices the entry again from these same rows before it charges. */
+function loadRaceDistances(){
+  return sbQuery("race_distances?select=id,race_id,name,distance_km,fee_cents&active=is.true&order=sort_order,name")
+    .then(function(rows){
+      (rows||[]).forEach(function(d){
+        for(var i=0;i<RACES.length;i++){
+          if(RACES[i].uuid===d.race_id){ RACES[i].dists.push(d); break; }
+        }
+      });
+      if(entRace) entRender();
+    })
+    .catch(function(e){ console.warn("Could not load entry fees.", e); });
 }
 function ageOn(dateStr, atYear){
   if(!dateStr) return null;
@@ -2289,59 +2241,332 @@ sbGet("membership_categories").then(function(c){ CATS=c; return sbGet("add_ons")
 
 renderVerdict(); renderJoinStep();
 
-/* ─── entry flow ─── */
-var step=1, evSel="puffer";
-function renderEv(){
-  el("evOpts").innerHTML=EVENTS.map(function(v){
-    return '<label class="opt'+(evSel===v.id?" sel":"")+'" data-ev="'+v.id+'">'
-     +'<input type="radio" name="ev"'+(evSel===v.id?" checked":"")+'>'
-     +'<span style="flex:1"><span class="ot">'+h(v.t)+'</span><span class="os">'+h(v.s)+'</span></span>'
-     +'<span class="price">'+rands(v.p)+'</span></label>';
-  }).join("");
+/* ─── race entry ───
+   The form is built from whatever the club has loaded in the organiser console:
+   the distances, their fees and the temporary-licence fee all come from the
+   database. Nothing here is trusted when the money is taken — enter-race reads
+   the same rows again and prices the entry itself, so an edited page can only
+   change what the entrant is shown, never what they are charged. */
+var FN_ENTER = SB_URL + "/functions/v1/enter-race";
+var entRace = null, entDistId = null, entStep = 1, entBusy = false;
+var ENT_LAST = 4;
+
+var DEFAULT_INDEMNITY =
+  "I enter this event of my own free will and at my own risk. I confirm that I am "
++ "medically fit to take part and that I have trained adequately for the distance "
++ "I have entered. I understand that road and trail running carries a risk of injury, "
++ "and that the mountain sections are exposed to weather that can change quickly. "
++ "I will carry whatever compulsory equipment the race requires, follow the marked "
++ "route, and obey the instructions of marshals, medics and the race director — "
++ "including an instruction to withdraw. I consent to any medical treatment the race "
++ "doctor considers necessary. I waive any claim against Fish Hoek Athletic Club, the "
++ "organisers, sponsors, landowners and volunteers for any injury, loss or damage "
++ "arising from my taking part, except where it is caused by their gross negligence. "
++ "I agree that my name, age category, club and finishing time may be published in "
++ "the results, and that photographs taken at the event may be used by the club.";
+
+/* Fees are set in cents but are almost always whole rands. Show the cents only
+   when there are cents, so the page reads like the rest of the site. */
+function longDate(iso){
+  var d = new Date(iso + "T00:00:00");
+  if(isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-ZA",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 }
+function centsR(c){
+  var n = Number(c||0)/100;
+  return n % 1 === 0 ? rands(n)
+    : "R " + n.toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function entRaceBySlug(slug){
+  for(var i=0;i<RACES.length;i++) if(RACES[i].id===slug) return RACES[i];
+  return null;
+}
+function entDist(){
+  if(!entRace||!entRace.dists) return null;
+  for(var i=0;i<entRace.dists.length;i++) if(entRace.dists[i].id===entDistId) return entRace.dists[i];
+  return null;
+}
+function entNeedsTemp(){
+  return (el("eLicence").value||"").trim().length < 3;
+}
+
+/* Called by the Enter button on a race. The button only exists when the club
+   has entries open, but the race is looked up fresh so a stale page cannot
+   carry an entrant into a race that has since been closed — enter-race would
+   turn it away anyway. */
+function entStart(slug){
+  entRace = entRaceBySlug(slug);
+  entDistId = null; entStep = 1; entBusy = false;
+  if(entRace && entRace.dists && entRace.dists.length === 1) entDistId = entRace.dists[0].id;
+  entReset();
+  entError("");
+  entRender();
+}
+
+/* Someone entering a second runner starts from a blank form. Without this the
+   previous entrant's details, consent ticks and payment choice carry over. */
+function entReset(){
+  ["eFirst","eLast","eEmail","eCell","eDob","eClub","eLicence","eEmgN","eEmgC","eMed"]
+    .forEach(function(id){ el(id).value = ""; });
+  el("eGender").value = "";
+  el("eShirt").value = "";
+  ["eAccept","eConsent"].forEach(function(id){
+    el(id).checked = false;
+    el(id).closest(".opt").classList.remove("sel");
+  });
+  Array.prototype.forEach.call(el("eMethod").querySelectorAll("[data-emethod]"),function(n){
+    var on = n.dataset.emethod === "card";
+    n.classList.toggle("sel", on);
+    n.querySelector("input").checked = on;
+  });
+  el("entResult").innerHTML = "";
+}
+
+function entError(msg){
+  var n = el("entError");
+  n.textContent = msg || "";
+  n.hidden = !msg;
+  if(msg) n.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+
+function renderEntDist(){
+  var box = el("entDist");
+  if(!entRace){
+    box.innerHTML = '<p class="muted">Choose a race from the <a href="#" data-go="races" style="color:var(--gold)">races page</a> to enter.</p>';
+    return;
+  }
+  var ds = entRace.dists || [];
+  if(!ds.length){
+    box.innerHTML = '<p class="muted">The distances for this race have not been loaded yet. '
+      + 'Please check back, or email <a href="mailto:races@fishhoekac.com" style="color:var(--gold)">races@fishhoekac.com</a>.</p>';
+    return;
+  }
+  box.innerHTML = ds.map(function(d){
+    return '<label class="opt'+(entDistId===d.id?" sel":"")+'" data-dist="'+h(d.id)+'">'
+      + '<input type="radio" name="edist"'+(entDistId===d.id?" checked":"")+'>'
+      + '<span style="flex:1"><span class="ot">'+h(d.name)+'</span>'
+      + '<span class="os">'+(d.distance_km?h(d.distance_km)+' km':'Distance to be confirmed')+'</span></span>'
+      + '<span class="price">'+centsR(d.fee_cents)+'</span></label>';
+  }).join("")
+  + (entRace.entryNote ? '<div class="note"><span>'+h(entRace.entryNote)+'</span></div>' : "")
+  + (entRace.tempFee ? '<p class="muted" style="font-size:13px">Runners without an ASA or WPA licence number '
+      + 'pay a temporary licence of '+centsR(entRace.tempFee)+' on top of the entry fee. '
+      + 'It is added automatically if you leave the licence box blank.</p>' : "");
+}
+
+function renderEntHead(){
+  el("entTitle").textContent = entRace ? ("Enter " + entRace.name) : "Enter a race";
+  var chips = [];
+  if(entRace){
+    if(entRace.full && entRace.full !== entRace.name) chips.push(["chip mute", entRace.full]);
+    if(entRace.eventDate) chips.push(["chip gold", longDate(entRace.eventDate)]);
+    if(entRace.closesAt) chips.push(["chip", "Entries close " + longDate(entRace.closesAt)]);
+    if(entRace.entryLimit) chips.push(["chip warn", entRace.entryLimit + " entries only"]);
+  }
+  el("entChips").innerHTML = chips.map(function(c){
+    return '<span class="'+c[0]+'">'+h(c[1])+'</span>';
+  }).join("");
+  el("eIndemnity").textContent = (entRace && entRace.indemnity) || DEFAULT_INDEMNITY;
+}
+
 function renderEntSummary(){
-  var v=EVENTS.filter(function(x){return x.id===evSel;})[0];
-  var rows=[[v.t+" entry",v.p],["Timing chip & tracker",0],["Post-race meal",0]];
-  el("entSummary").innerHTML=rows.map(function(r){
-    return '<div class="row" style="justify-content:space-between;font-size:14px"><span class="muted">'+h(r[0])+'</span><span class="num">'+(r[1]?rands(r[1]):"Included")+'</span></div>';
+  var box = el("entSummary"), rows = [];
+  var d = entDist();
+  if(!entRace){
+    box.innerHTML = '<p class="muted" style="font-size:14px">Nothing chosen yet.</p>';
+    el("entTotal").textContent = "R 0";
+    return;
+  }
+  rows.push([entRace.name + (d ? " — " + d.name : " entry"), d ? d.fee_cents : null]);
+  var temp = (entStep > 1 && entNeedsTemp() && entRace.tempFee) ? entRace.tempFee : 0;
+  if(temp) rows.push(["Temporary licence", temp]);
+  var total = (d ? d.fee_cents : 0) + temp;
+  box.innerHTML = rows.map(function(r){
+    return '<div class="row" style="justify-content:space-between;gap:10px;font-size:14px">'
+      + '<span class="muted">'+h(r[0])+'</span>'
+      + '<span class="num">'+(r[1]==null ? "Choose a distance" : centsR(r[1]))+'</span></div>';
   }).join("");
-  el("entTotal").textContent=rands(v.p);
+  el("entTotal").textContent = d ? centsR(total) : "R 0";
 }
-el("cutoffs").innerHTML=CUTOFFS.map(function(c){
-  return '<div class="row" style="justify-content:space-between;gap:8px"><span class="muted">'+h(c[0])+'</span>'
-   +'<span class="num" style="color:#AEB7C6">'+h(c[1])+'</span>'
-   +'<span class="num" style="color:var(--gold);min-width:44px;text-align:right">'+h(c[2])+'</span></div>';
-}).join("");
-el("evOpts").addEventListener("click",function(e){
-  var l=e.target.closest("[data-ev]"); if(!l) return;
-  evSel=l.dataset.ev; renderEv(); renderEntSummary();
-});
-function renderStep(){
-  Array.prototype.forEach.call(document.querySelectorAll(".estep"),function(n){
-    n.hidden = Number(n.dataset.s)!==step;
+
+function entCanAdvance(){
+  if(entStep === 1) return !!entDist();
+  if(entStep === 3) return el("eAccept").checked && el("eConsent").checked;
+  return true;
+}
+
+function renderEntStep(){
+  Array.prototype.forEach.call(document.querySelectorAll("#p-enter .estep"),function(n){
+    n.hidden = Number(n.dataset.s) !== entStep;
   });
   Array.prototype.forEach.call(document.querySelectorAll("#entSteps .step"),function(n){
-    var s=Number(n.dataset.s);
-    n.classList.toggle("now",s===step);
-    n.classList.toggle("done",s<step);
+    var s = Number(n.dataset.s);
+    n.classList.toggle("now", s === entStep);
+    n.classList.toggle("done", s < entStep);
   });
-  syncSteps("entSteps");
-  el("entNav").hidden = step===6;
-  el("entBack").disabled = step<=1;
-  el("entNext").textContent = step===4 ? "Accept and continue" : step===5 ? "Pay R " + EVENTS.filter(function(x){return x.id===evSel;})[0].p.toLocaleString("en-ZA").replace(/,/g," ") : "Continue";
-  checkInd();
+  el("entSteps").hidden = entStep === ENT_LAST;
+  el("entStepsnow").hidden = entStep === ENT_LAST;
+  if(entStep !== ENT_LAST) syncSteps("entSteps");
+  el("entNav").hidden = entStep === ENT_LAST;
+  el("eBack").disabled = entStep <= 1 || entBusy;
+  var d = entDist();
+  el("eNext").textContent = entBusy ? "One moment…"
+    : entStep === 3 ? (payMethod() === "eft" ? "Enter and get banking details"
+                        : "Pay " + centsR((d?d.fee_cents:0) + (entNeedsTemp() && entRace && entRace.tempFee ? entRace.tempFee : 0)))
+    : "Continue";
+  el("eNext").disabled = entBusy || !entCanAdvance();
+  var note = el("eTempNote");
+  if(entRace && entRace.tempFee && entNeedsTemp()){
+    note.querySelector("span").textContent = "No licence number, so a temporary licence of "
+      + centsR(entRace.tempFee) + " is added. If you do hold a licence, enter it here and the fee falls away.";
+    note.hidden = false;
+  } else { note.hidden = true; }
 }
-function checkInd(){
-  if(step!==4){ el("entNext").disabled=false; return; }
-  var boxes=document.querySelectorAll(".ind");
-  var all=true;
-  Array.prototype.forEach.call(boxes,function(b){ if(!b.checked) all=false; b.closest(".opt").classList.toggle("sel",b.checked); });
-  el("entNext").disabled=!all;
+
+function entRender(){ renderEntHead(); renderEntDist(); renderEntSummary(); renderEntStep(); }
+
+function payMethod(){
+  var sel = el("eMethod").querySelector(".opt.sel");
+  return sel ? sel.dataset.emethod : "card";
 }
-Array.prototype.forEach.call(document.querySelectorAll(".ind"),function(b){ b.addEventListener("change",checkInd); });
-el("entNext").addEventListener("click",function(){ if(step<6){step++;renderStep();} });
-el("entBack").addEventListener("click",function(){ if(step>1){step--;renderStep();} });
-renderEv(); renderEntSummary(); renderStep();
+
+el("entDist").addEventListener("click",function(e){
+  var l = e.target.closest("[data-dist]"); if(!l) return;
+  entDistId = l.dataset.dist;
+  renderEntDist(); renderEntSummary(); renderEntStep();
+});
+el("eMethod").addEventListener("click",function(e){
+  var l = e.target.closest("[data-emethod]"); if(!l) return;
+  Array.prototype.forEach.call(el("eMethod").querySelectorAll(".opt"),function(n){
+    n.classList.toggle("sel", n === l);
+  });
+  renderEntStep();
+});
+["eAccept","eConsent"].forEach(function(id){
+  el(id).addEventListener("change",function(){
+    el(id).closest(".opt").classList.toggle("sel", el(id).checked);
+    renderEntStep();
+  });
+});
+el("eLicence").addEventListener("input",function(){ renderEntSummary(); renderEntStep(); });
+
+/* Checked here only so the entrant is told which box is wrong before they are
+   sent to a payment page. Every one of these is checked again server-side. */
+function entValidate(){
+  var need = [["eFirst","Please give your first name."],
+              ["eLast","Please give your surname."],
+              ["eEmail","Please give an email address — your confirmation goes there."],
+              ["eCell","Please give a mobile number."],
+              ["eDob","Please give your date of birth."],
+              ["eGender","Please choose how gender should be recorded."],
+              ["eEmgN","Please give an emergency contact name."],
+              ["eEmgC","Please give an emergency contact number."]];
+  for(var i=0;i<need.length;i++){
+    var n = el(need[i][0]);
+    if(!(n.value||"").trim()){ n.focus(); return need[i][1]; }
+  }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el("eEmail").value.trim())){
+    el("eEmail").focus(); return "That email address does not look right.";
+  }
+  var dob = new Date(el("eDob").value + "T00:00:00");
+  if(isNaN(dob.getTime()) || dob > new Date()){
+    el("eDob").focus(); return "That date of birth is not valid.";
+  }
+  return "";
+}
+
+function entResult(html){
+  el("entResult").innerHTML = html;
+  entStep = ENT_LAST;
+  renderEntStep();
+  window.scrollTo({top:0,behavior:"instant"});
+}
+
+function entSubmit(){
+  var d = entDist();
+  if(!d){ entError("Please choose a distance."); return; }
+  entBusy = true; entError(""); renderEntStep();
+
+  var body = {
+    distanceId: d.id,
+    firstName: el("eFirst").value.trim(),
+    lastName: el("eLast").value.trim(),
+    email: el("eEmail").value.trim(),
+    mobile: el("eCell").value.trim(),
+    dateOfBirth: el("eDob").value,
+    gender: el("eGender").value,
+    clubName: el("eClub").value.trim(),
+    licenceNumber: el("eLicence").value.trim(),
+    emergencyContactName: el("eEmgN").value.trim(),
+    emergencyContactNumber: el("eEmgC").value.trim(),
+    medicalNotes: el("eMed").value.trim(),
+    shirtSize: el("eShirt").value,
+    method: payMethod(),
+    consentIndemnity: true,
+    consentPopia: true
+  };
+
+  fetch(FN_ENTER,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+    .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
+    .then(function(res){
+      if(!res.ok || res.j.error){
+        entBusy = false; renderEntStep();
+        entError(res.j.error || "Something went wrong. Please try again.");
+        return;
+      }
+      if(res.j.outcome === "card" && res.j.redirectUrl){
+        window.location.href = res.j.redirectUrl;
+        return;
+      }
+      var b = res.j.bank || {};
+      entResult(
+        '<p class="eyebrow">Entry recorded</p>'
+      + '<h2 class="d3">Thank you, ' + h(body.firstName) + '</h2>'
+      + '<p class="muted">Your entry for <strong>' + h(entRace.name) + ' — ' + h(d.name) + '</strong> is recorded '
+      + 'and is confirmed as soon as the transfer reaches the club. We have emailed these details to '
+      + h(body.email) + ' as well.</p>'
+      + '<div class="panel pad stack g12" style="background:var(--bg)">'
+      +   '<div class="row" style="justify-content:space-between"><span class="muted">Amount due</span><span class="num" style="color:var(--gold)">'+centsR(res.j.amountCents)+'</span></div>'
+      +   '<div class="row" style="justify-content:space-between"><span class="muted">Account name</span><span class="num">'+h(b.accountName||"Fish Hoek AC")+'</span></div>'
+      +   '<div class="row" style="justify-content:space-between"><span class="muted">Bank</span><span class="num">'+h(b.bankName||"")+'</span></div>'
+      +   '<div class="row" style="justify-content:space-between"><span class="muted">Branch code</span><span class="num">'+h(b.branchCode||"")+'</span></div>'
+      +   '<div class="row" style="justify-content:space-between"><span class="muted">Account number</span><span class="num">'+h(b.accountNumber||"")+'</span></div>'
+      +   '<div class="row" style="justify-content:space-between"><span class="muted">Reference</span><span class="num" style="color:var(--gold);font-size:17px">'+h(res.j.reference)+'</span></div>'
+      + '</div>'
+      + '<div class="note"><span>Please use <strong>'+h(res.j.reference)+'</strong> as the reference, then send '
+      + 'proof of payment to <a href="mailto:'+h(b.proofTo||"races@fishhoekac.com")+'" style="color:var(--gold)">'+h(b.proofTo||"races@fishhoekac.com")+'</a>.</span></div>'
+      + '<div class="row" style="gap:10px"><button class="btn btn-ghost btn-sm" data-go="home">Back to the home page</button>'
+      + '<button class="btn btn-ghost btn-sm" data-go="races">See the other races</button></div>');
+    })
+    .catch(function(e){
+      console.error("Entry failed", e);
+      entBusy = false; renderEntStep();
+      entError("We could not reach the club's server. Please check your connection and try again.");
+    });
+}
+
+el("eNext").addEventListener("click",function(){
+  if(entBusy) return;
+  if(entStep === 1){
+    if(!entDist()){ entError("Please choose a distance."); return; }
+    entStep = 2; entError(""); entRender(); return;
+  }
+  if(entStep === 2){
+    var bad = entValidate();
+    if(bad){ entError(bad); return; }
+    entStep = 3; entError(""); entRender(); return;
+  }
+  if(entStep === 3){
+    if(!entCanAdvance()){ entError("Please accept the indemnity and how your details are used."); return; }
+    entSubmit();
+  }
+});
+el("eBack").addEventListener("click",function(){
+  if(entBusy || entStep <= 1) return;
+  entStep--; entError(""); entRender();
+});
+
+entRender();
 
 /* ─── results: live from the database ─── */
 /* Published races only — unpublished ones are invisible at the database level,
