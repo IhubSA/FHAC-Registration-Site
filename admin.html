@@ -242,8 +242,8 @@ body.read-only [data-asa]{display:none !important}
           <button class="btn ghost sm on" data-fmt="xlsx" aria-pressed="true">Excel</button><button
                   class="btn ghost sm" data-fmt="csv" aria-pressed="false">CSV</button>
         </span>
-        <button class="btn ghost sm" id="exportPeople">Export everyone</button>
-        <button class="btn ghost sm" id="exportBasic">Export list</button>
+        <button class="btn ghost sm" id="exportPeople">Everyone, by group</button>
+        <button class="btn ghost sm" id="exportBasic">Main members only</button>
         <button class="btn ghost sm" id="exportAsa">Export for ASA</button>
         <button class="btn ghost sm" id="askFamilies" hidden>Ask families for their details</button>
       </div>
@@ -2054,7 +2054,7 @@ async function buildPeople() {
       amount: m.amount_cents ? (m.amount_cents / 100).toFixed(2) : "",
       reference: m.reference, asa: m.asa_licence_number,
       licence: "", relationship: "", household: m.household_count || 0,
-      _id: m.id
+      catCode: m.category_code, _id: m.id
     });
   });
 
@@ -2099,7 +2099,8 @@ async function buildPeople() {
       amount: "", reference: m.reference,
       asa: f.asa_licence_number,
       licence: f.wants_asa_licence ? "yes" : "no",
-      relationship: f.relationship, household: ""
+      relationship: f.relationship, household: "",
+      catCode: m.category_code
     });
   });
 
@@ -2111,6 +2112,7 @@ var PERSON_COLS = [
   ["Surname",       function (p) { return p.last; }],
   ["Date of birth", function (p) { return p.dob; }],
   ["Age",           function (p) { return ageOn(p.dob); }, "n"],
+  ["Age group",     function (p) { return ageGroup(p); }],
   ["Gender",        function (p) { return p.gender; }],
   ["Listed as",     function (p) { return p.kind; }],
   ["Membership",    function (p) { return p.membership; }],
@@ -2137,7 +2139,7 @@ el("exportPeople").addEventListener("click", async function () {
     var groups = SHEETS.map(function (name) {
       return { name: name, rows: people.filter(function (p) { return p.group === name; }) };
     });
-    exportSheets(PERSON_COLS, groups, "fhac-members");
+    exportSheets(PERSON_COLS, groups, "fhac-all-members");
     el("userMsg").textContent = "Exported " + people.length + " people — "
       + groups.map(function (g) { return g.rows.length + " " + g.name.toLowerCase(); }).join(", ") + ".";
   } catch (err) {
@@ -2162,22 +2164,113 @@ el("exportBasic").addEventListener("click", function () {
     ["Amount", function (x) { return x.amount_cents ? (x.amount_cents / 100).toFixed(2) : ""; }, "n"],
     ["Reference", function (x) { return x.reference; }],
     ["ASA number", function (x) { return x.asa_licence_number; }]
-  ], rows.filter(matches), "fhac-members");
+  ], rows.filter(matches), "fhac-main-members");
 });
 
-el("exportAsa").addEventListener("click", function () {
+/* Which age band ASA registers this person under. Juniors follow the club's
+   2008 rule; over-70 follows the CATEGORY a main member is charged on, since
+   two of the five registered as Senior, over 70 are actually 69. */
+function ageGroup(p) {
+  if (isJuniorDob(p.dob)) return "Junior";
+  if (p.kind === "Main member") return p.catCode === "senior70" ? "Over 70" : "Adult";
+  var a = ageOn(p.dob);
+  return (a !== "" && a >= 70) ? "Over 70" : "Adult";
+}
+
+/* Everyone who needs an ASA licence — which is NOT the same as everyone who is
+   a member, and was the old export's mistake in both directions:
+     • it listed every active member, including the many who never asked for a
+       licence, and
+     • it left out family members entirely, so spouses and children who had
+       asked and been charged were never registered.
+   The rule: a non-family member needs one if they bought the add-on; on a
+   family membership the licences belong to the household rows that were
+   ticked, which is where the main member's own licence lives too. */
+async function buildLicenceList() {
+  var fam = await sb.from("admin_family").select("*");
+  if (fam.error) throw new Error("Could not load the family members: " + fam.error.message);
+
+  var mains = rows.filter(matches);
+  var byId = {};
+  mains.forEach(function (m) { byId[m.id] = m; });
+
+  var out = [];
+
+  mains.forEach(function (m) {
+    if (m.category_code === "family") return;             // handled per household row
+    if (!/ASA licence/i.test(m.add_ons || "")) return;    // never asked for one
+    out.push({
+      kind: "Main member", catCode: m.category_code,
+      first: m.first_name, last: m.last_name,
+      dob: m.date_of_birth, gender: m.gender,
+      membership: m.category_name, family: m.family_name,
+      email: m.member_email || m.email, mobile: m.mobile,
+      asa: m.asa_licence_number, status: m.member_status, under: ""
+    });
+  });
+
+  (fam.data || []).forEach(function (f) {
+    if (!f.wants_asa_licence) return;
+    var m = byId[f.member_id];
+    if (!m) return;
+    var self = ((f.first_name || "") + " " + (f.last_name || "")).trim().toLowerCase()
+             === ((m.first_name || "") + " " + (m.last_name || "")).trim().toLowerCase()
+             && String(f.date_of_birth) === String(m.date_of_birth);
+    out.push({
+      kind: self ? "Main member" : "Dependant",
+      catCode: m.category_code,
+      first: f.first_name, last: f.last_name,
+      dob: f.date_of_birth, gender: f.gender,
+      membership: m.category_name, family: m.family_name,
+      email: m.member_email || m.email, mobile: m.mobile,
+      asa: f.asa_licence_number, status: m.member_status,
+      under: self ? "" : m.first_name + " " + m.last_name
+    });
+  });
+
+  return out;
+}
+
+el("exportAsa").addEventListener("click", async function () {
   if (!window.confirm(
       "This export includes dates of birth and gender for ASA registration.\n\n"
       + "It still leaves out ID numbers. Send it only to ASA or WPA, and delete your copy afterwards.\n\nContinue?")) return;
-  exportRows([
-    ["First name", function (x) { return x.first_name; }],
-    ["Surname", function (x) { return x.last_name; }],
-    ["Date of birth", function (x) { return x.date_of_birth; }],
-    ["Gender", function (x) { return x.gender; }],
-    ["Email", function (x) { return x.member_email || x.email; }],
-    ["Mobile", function (x) { return x.mobile; }],
-    ["ASA number", function (x) { return x.asa_licence_number; }]
-  ], rows.filter(matches).filter(function (x) { return x.member_status === "active"; }), "fhac-asa");
+
+  var btn = this, label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Building\u2026";
+  try {
+    var all = await buildLicenceList();
+    // Someone who has not paid should not be registered with ASA yet, but the
+    // count is reported rather than quietly dropped.
+    var ready = all.filter(function (p) { return p.status === "active"; });
+    var waiting = all.length - ready.length;
+
+    exportRows([
+      ["First name",    function (p) { return p.first; }],
+      ["Surname",       function (p) { return p.last; }],
+      ["Date of birth", function (p) { return p.dob; }],
+      ["Age",           function (p) { return ageOn(p.dob); }, "n"],
+      ["Age group",     function (p) { return ageGroup(p); }],
+      ["Gender",        function (p) { return p.gender; }],
+      ["Listed as",     function (p) { return p.kind; }],
+      ["Covered by",    function (p) { return p.under; }],
+      ["Membership",    function (p) { return p.membership; }],
+      ["Family name",   function (p) { return p.family; }],
+      ["Email",         function (p) { return p.email; }],
+      ["Mobile",        function (p) { return p.mobile; }],
+      ["ASA number",    function (p) { return p.asa; }]
+    ], ready, "fhac-asa");
+
+    var n = { Junior: 0, Adult: 0, "Over 70": 0 };
+    ready.forEach(function (p) { n[ageGroup(p)]++; });
+    el("userMsg").textContent =
+      ready.length + " people need an ASA licence \u2014 " + n.Adult + " adult, "
+      + n.Junior + " junior, " + n["Over 70"] + " over 70."
+      + (waiting ? " " + waiting + " more asked for one but their membership is not active yet, so they are not in this file." : "");
+  } catch (err) {
+    alert(err.message || "That didn't work.");
+  }
+  btn.disabled = false; btn.textContent = label;
 });
 
 /* ───────── boot ───────── */
