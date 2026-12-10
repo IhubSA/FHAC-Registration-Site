@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Add to your membership — Fish Hoek AC</title>
+<link rel="icon" href="images/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" sizes="180x180" href="images/favicon-180.png">
+<meta name="theme-color" content="#0A0D13">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;
+  --ink:#0A0D13;--ink2:#111825;--ink3:#18202F;--ink4:#1F2939;
+  --line:#263144;--line2:#31405A;
+  --gold:#F2CE00;--chalk:#EDEFF4;--mute:#8D97AB;--mute2:#5F6B80;
+  --good:#3DD68C;--warn:#F5A524;--crit:#FF5C57}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--chalk);
+     font:16px/1.65 "IBM Plex Sans",system-ui,sans-serif;padding:24px 16px 60px}
+.wrap{max-width:720px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:26px}
+.brand span b{font-family:"Big Shoulders Display",sans-serif;font-size:19px;text-transform:uppercase}
+.brand span small{display:block;font-family:"IBM Plex Mono",monospace;font-size:8.5px;
+                  letter-spacing:.18em;color:var(--mute);margin-top:3px}
+h1{font-family:"Big Shoulders Display",Arial Narrow,sans-serif;font-weight:800;text-transform:uppercase;
+   font-size:clamp(28px,6vw,40px);line-height:.96;margin:0 0 12px}
+h2{font-size:17px;margin:0 0 12px}
+p{margin:0 0 14px}
+.muted{color:var(--mute)}
+.panel{background:var(--ink2);border:1px solid var(--line);border-radius:10px}
+.pad{padding:clamp(16px,3vw,22px)}
+.i{background:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:12px 13px;
+   color:var(--chalk);font:inherit;font-size:16px;width:100%}
+.i:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.num{font-family:"IBM Plex Mono",monospace}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:8px;
+     padding:13px 20px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;
+     background:var(--gold);color:#0A0D13}
+.btn.ghost{background:transparent;color:var(--chalk);box-shadow:inset 0 0 0 1px var(--line2)}
+.btn.sm{padding:8px 13px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.opt{display:flex;gap:11px;align-items:flex-start;background:var(--ink3);border:1px solid var(--line);
+     border-radius:9px;padding:13px 15px;cursor:pointer;margin-bottom:10px}
+.opt.sel{border-color:var(--gold)}
+.opt.off{opacity:.62;cursor:default}
+.opt input{margin-top:3px;accent-color:var(--gold);width:17px;height:17px;flex:0 0 auto}
+.opt .ot{display:block;font-weight:600;font-size:14.5px}
+.opt .os{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+.opt .price{font-family:"IBM Plex Mono",monospace;font-size:14px;color:var(--gold);
+            white-space:nowrap;margin-left:auto;padding-left:10px}
+.opt .price.none{color:var(--mute)}
+.pill{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;
+      text-transform:uppercase;padding:2px 7px;border-radius:99px;margin-left:7px;vertical-align:1px}
+.pill.good{background:#3DD68C22;color:var(--good)}
+.pill.warn{background:#F5A52422;color:var(--warn)}
+.pill.mute{background:var(--ink4);color:var(--mute)}
+.note{background:var(--ink3);border-left:3px solid var(--gold);border-radius:8px;
+      padding:13px 15px;font-size:14px;color:#C3CAD7;margin:0 0 16px}
+.note.bad{border-left-color:var(--crit)}
+.note.good{border-left-color:var(--good)}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.16em;
+         text-transform:uppercase;color:var(--gold);margin:0 0 6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.total{font-family:"Big Shoulders Display",sans-serif;font-size:30px;color:var(--gold);line-height:1}
+.bank dt{color:var(--mute);font-size:12.5px}
+.bank dd{margin:0 0 11px;font-family:"IBM Plex Mono",monospace;font-size:14.5px}
+hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+@media (pointer:coarse){.btn{min-height:44px}.i{min-height:44px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <img src="images/crest.png" alt="Fish Hoek Athletic Club crest" width="25" height="35"
+         style="height:35px;width:auto;display:block">
+    <span><b>Fish Hoek AC</b><small>Your membership</small></span>
+  </div>
+
+  <div id="loading"><p class="muted">Checking your link&hellip;</p></div>
+
+  <div id="bad" hidden>
+    <h1>That link isn&rsquo;t working</h1>
+    <div class="note bad" id="badMsg"><span></span></div>
+    <p class="muted">Links expire after a month. Email
+      <a href="mailto:membership@fishhoekac.com" style="color:var(--gold)">membership@fishhoekac.com</a>
+      and we&rsquo;ll send a fresh one.</p>
+  </div>
+
+  <div id="form" hidden>
+    <p class="eyebrow" id="who"></p>
+    <h1>Add to your<br>membership</h1>
+    <p class="muted" style="max-width:62ch">Your membership is already paid. This is only for the extras —
+      an ASA licence for anyone your membership covers, or club kit.</p>
+
+    <div class="note" id="owedNote" hidden><span></span></div>
+
+    <h2 style="margin-top:26px">ASA licences</h2>
+    <p class="muted" style="font-size:14px;margin-top:-6px">Needed to run official road, track and
+      cross-country races. Not needed for time trial or club runs.</p>
+    <div id="people"></div>
+    <div class="note" id="juniorNote" hidden><span><b style="color:var(--gold)">A junior licence</b> also needs
+      a birth certificate emailed to
+      <a href="mailto:membership@fishhoekac.com" style="color:var(--gold)">membership@fishhoekac.com</a>.</span></div>
+
+    <div id="kitBlock" hidden>
+      <h2 style="margin-top:26px">Club kit</h2>
+      <div class="panel pad">
+        <div class="row">
+          <div>
+            <span style="font-weight:600;font-size:14.5px" id="kitName">Club vest or t-shirt</span>
+            <span class="os muted" style="display:block;font-size:13px">Sized and paid for at the clubhouse on
+              a Wednesday evening &mdash; pay here and collect there.</span>
+            <span class="muted" style="display:block;font-size:13px;margin-top:4px" id="kitHave" hidden></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:9px">
+            <button type="button" class="btn ghost sm" id="kitDown" aria-label="One fewer">&minus;</button>
+            <span class="num" id="kitQty" style="min-width:18px;text-align:center">0</span>
+            <button type="button" class="btn ghost sm" id="kitUp" aria-label="One more">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr>
+
+    <h2>What you&rsquo;re adding</h2>
+    <div class="panel pad">
+      <div id="summary"></div>
+      <hr style="margin:16px 0">
+      <div class="row"><span style="font-weight:600">Total</span><span class="total" id="total">R 0</span></div>
+    </div>
+
+    <h2 style="margin-top:26px">How would you like to pay?</h2>
+    <label class="opt sel" data-method="card"><input type="radio" name="method" checked>
+      <span style="flex:1"><span class="ot">Card</span>
+      <span class="os">Visa or Mastercard on Yoco&rsquo;s secure page. Recorded straight away.</span></span></label>
+    <label class="opt" data-method="eft"><input type="radio" name="method">
+      <span style="flex:1"><span class="ot">EFT</span>
+      <span class="os">We show and email the banking details and your reference. Recorded once it arrives.</span></span></label>
+
+    <div class="note bad" id="err" hidden style="margin-top:16px"><span></span></div>
+    <button class="btn" id="pay" style="width:100%;margin-top:6px" disabled>Choose something to add</button>
+
+    <p class="muted" style="font-size:12.5px;margin-top:14px">We hold these details to register members with
+      ASA and to contact you about club matters. They are not shared or published. You can ask us to correct
+      or remove them at any time by emailing the membership secretary.</p>
+  </div>
+
+  <div id="done" hidden>
+    <h1 id="doneTitle">Thank you</h1>
+    <div class="note good" id="doneMsg"><span></span></div>
+    <div id="doneBank" hidden></div>
+    <p><a href="index.html" style="color:var(--gold)">Back to the club</a></p>
+  </div>
+
+</div>
+
+<script>
+(function () {
+"use strict";
+
+var SB_URL = "https://wxuekqskxolgmqadvswv.supabase.co";
+var SB_KEY = "sb_publishable_k7q5WO5_PTYE9H2wA7gG7w_5l-29SoO";
+var FN = SB_URL + "/functions/v1/add-extras";
+
+function el(id) { return document.getElementById(id); }
+function h(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+/* Fees are set in cents but are almost always whole rands. Show the cents only
+   when there are cents, so the page reads like the rest of the site. */
+function money(cents) {
+  var n = Number(cents || 0) / 100;
+  return n % 1 === 0
+    ? "R " + n.toLocaleString("en-ZA").replace(/,/g, " ")
+    : "R " + n.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function call(payload) {
+  return fetch(FN, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+    body: JSON.stringify(payload)
+  }).then(function (r) {
+    return r.json().then(function (j) { return { ok: r.ok, body: j }; });
+  });
+}
+
+var token = new URLSearchParams(location.search).get("t") || "";
+var data = null;        // what the server told us
+var picked = {};        // person id -> true
+var kitQty = 0;
+var busy = false;
+
+/* ─── drawing the page ─── */
+
+function renderPeople() {
+  var box = el("people");
+  if (!data.people.length) {
+    box.innerHTML = '<p class="muted">We don\'t have anyone on record for this membership yet.</p>';
+    return;
+  }
+
+  box.innerHTML = data.people.map(function (p) {
+    // Three states a person can be in, and only one of them is buyable.
+    var done = p.hasLicence, pend = p.pending;
+    var off = done || pend;
+    var pill = done ? '<span class="pill good">Has one</span>'
+             : pend ? '<span class="pill warn">Payment started</span>'
+             : p.requested ? '<span class="pill mute">You asked for this</span>' : "";
+    var sub = done
+        ? (p.licenceNumber ? "Licence " + h(p.licenceNumber) : "Already paid for.")
+      : pend
+        ? "A payment for this was started and is still being confirmed."
+        : (p.junior ? "Junior rate" : "Adult rate")
+          + (p.isMain ? " · main member" : "")
+          + (p.requested ? " · requested on your family form and not yet paid" : "");
+
+    return '<label class="opt' + (off ? " off" : (picked[p.id] ? " sel" : "")) + '" data-person="' + h(p.id) + '">'
+      + '<input type="checkbox"' + (picked[p.id] ? " checked" : "") + (off ? " disabled" : "") + '>'
+      + '<span style="flex:1"><span class="ot">' + h(p.name) + pill + '</span>'
+      + '<span class="os">' + sub + '</span></span>'
+      + '<span class="price' + (off ? " none" : "") + '">' + (off ? "—" : money(p.feeCents)) + '</span>'
+      + '</label>';
+  }).join("");
+
+  el("juniorNote").hidden = !data.people.some(function (p) { return picked[p.id] && p.junior; });
+}
+
+function renderKit() {
+  if (!data.kit) { el("kitBlock").hidden = true; return; }
+  el("kitBlock").hidden = false;
+  el("kitName").textContent = data.kit.name + " — " + money(data.kit.feeCents) + " each";
+  el("kitQty").textContent = String(kitQty);
+  el("kitDown").disabled = kitQty <= 0;
+  var have = el("kitHave");
+  have.hidden = !data.kit.alreadyOrdered;
+  if (data.kit.alreadyOrdered) {
+    have.textContent = "You have already paid for "
+      + data.kit.alreadyOrdered + (data.kit.alreadyOrdered === 1 ? " item." : " items.");
+  }
+}
+
+function lines() {
+  var out = [];
+  data.people.forEach(function (p) {
+    if (picked[p.id]) out.push([ "ASA licence — " + p.name, p.feeCents ]);
+  });
+  if (data.kit && kitQty > 0) {
+    out.push([ data.kit.name + (kitQty > 1 ? " × " + kitQty : ""), data.kit.feeCents * kitQty ]);
+  }
+  return out;
+}
+
+function renderSummary() {
+  var rows = lines();
+  var total = rows.reduce(function (s, r) { return s + r[1]; }, 0);
+
+  el("summary").innerHTML = rows.length
+    ? rows.map(function (r) {
+        return '<div class="row" style="font-size:14px;margin-bottom:8px">'
+          + '<span class="muted">' + h(r[0]) + '</span>'
+          + '<span class="num">' + money(r[1]) + '</span></div>';
+      }).join("")
+    : '<p class="muted" style="font-size:14px;margin:0">Nothing chosen yet.</p>';
+
+  el("total").textContent = money(total);
+
+  var btn = el("pay");
+  btn.disabled = busy || !rows.length;
+  btn.textContent = busy ? "One moment…"
+    : !rows.length ? "Choose something to add"
+    : method() === "eft" ? "Get the banking details"
+    : "Pay " + money(total);
+}
+
+function draw() { renderPeople(); renderKit(); renderSummary(); }
+
+function method() {
+  var sel = document.querySelector(".opt.sel[data-method]");
+  return sel ? sel.dataset.method : "card";
+}
+
+function fail(msg) {
+  var n = el("err");
+  n.querySelector("span").textContent = msg || "";
+  n.hidden = !msg;
+  if (msg) n.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+/* ─── events ─── */
+
+el("people").addEventListener("click", function (e) {
+  var l = e.target.closest("[data-person]");
+  if (!l || l.classList.contains("off")) return;
+  var id = l.dataset.person;
+  if (picked[id]) delete picked[id]; else picked[id] = true;
+  fail(""); draw();
+});
+
+el("kitUp").addEventListener("click", function () { kitQty = Math.min(10, kitQty + 1); fail(""); draw(); });
+el("kitDown").addEventListener("click", function () { kitQty = Math.max(0, kitQty - 1); fail(""); draw(); });
+
+Array.prototype.forEach.call(document.querySelectorAll("[data-method]"), function (l) {
+  l.addEventListener("click", function () {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-method]"), function (n) {
+      n.classList.toggle("sel", n === l);
+      n.querySelector("input").checked = n === l;
+    });
+    renderSummary();
+  });
+});
+
+el("pay").addEventListener("click", function () {
+  if (busy) return;
+  var ids = Object.keys(picked);
+  if (!ids.length && !kitQty) { fail("Please choose at least one thing to add."); return; }
+
+  busy = true; fail(""); renderSummary();
+
+  call({ action: "checkout", token: token, licencesFor: ids, kitQuantity: kitQty, method: method() })
+    .then(function (res) {
+      if (!res.ok || res.body.error) {
+        busy = false; renderSummary();
+        fail(res.body.error || "Something went wrong. Please try again.");
+        return;
+      }
+      if (res.body.outcome === "card" && res.body.redirectUrl) {
+        location.href = res.body.redirectUrl;
+        return;
+      }
+      showEft(res.body);
+    })
+    .catch(function (e) {
+      console.error(e);
+      busy = false; renderSummary();
+      fail("We could not reach the club's server. Please check your connection and try again.");
+    });
+});
+
+function showEft(b) {
+  var bank = b.bank || {};
+  el("form").hidden = true;
+  el("doneTitle").textContent = "Nearly there";
+  el("doneMsg").querySelector("span").innerHTML =
+    "That's recorded and it's confirmed as soon as your transfer reaches the club. "
+    + "We've emailed these details to you as well.";
+  el("doneBank").hidden = false;
+  el("doneBank").innerHTML =
+      '<div class="panel pad" style="margin-bottom:16px"><dl class="bank" style="margin:0">'
+    + '<dt>Amount due</dt><dd style="color:var(--gold);font-size:19px">' + money(b.amountCents) + '</dd>'
+    + '<dt>Account name</dt><dd>' + h(bank.accountName || "Fish Hoek AC") + '</dd>'
+    + '<dt>Bank</dt><dd>' + h(bank.bankName || "") + '</dd>'
+    + '<dt>Branch code</dt><dd>' + h(bank.branchCode || "") + '</dd>'
+    + '<dt>Account number</dt><dd>' + h(bank.accountNumber || "") + '</dd>'
+    + '<dt>Reference</dt><dd style="color:var(--gold);font-size:19px">' + h(b.reference) + '</dd>'
+    + '</dl></div>'
+    + '<div class="note"><span>Please use <b style="color:var(--gold)">' + h(b.reference) + '</b> as the '
+    + 'reference, then send proof of payment to <a href="mailto:' + h(bank.proofTo || "membership@fishhoekac.com")
+    + '" style="color:var(--gold)">' + h(bank.proofTo || "membership@fishhoekac.com") + '</a>.</span></div>';
+  el("done").hidden = false;
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+/* ─── start ─── */
+
+if (!token) {
+  el("loading").hidden = true;
+  el("badMsg").querySelector("span").textContent = "This page needs the link we emailed you.";
+  el("bad").hidden = false;
+} else {
+  call({ action: "load", token: token }).then(function (res) {
+    el("loading").hidden = true;
+    if (!res.ok || res.body.error) {
+      el("badMsg").querySelector("span").textContent =
+        res.body.error || "We could not check that link just now.";
+      el("bad").hidden = false;
+      return;
+    }
+    data = res.body;
+
+    el("who").textContent = data.member.category
+      + (data.member.clubYear ? " · " + data.member.clubYear : "")
+      + " · " + data.member.firstName + " " + data.member.lastName;
+
+    // Anyone who asked for a licence on the family form and was never billed is
+    // ticked for them, because the club already owes them one.
+    var owed = data.people.filter(function (p) { return p.requested && !p.hasLicence && !p.pending; });
+    owed.forEach(function (p) { picked[p.id] = true; });
+
+    if (owed.length) {
+      el("owedNote").hidden = false;
+      el("owedNote").querySelector("span").innerHTML =
+        "<b style=\"color:var(--gold)\">We owe you " + (owed.length === 1 ? "a licence" : owed.length + " licences") + ".</b> "
+        + "You asked for " + (owed.length === 1 ? "one" : "these") + " when you filled in your family details and we said "
+        + "we'd come back to you about the cost. " + (owed.length === 1 ? "It's" : "They're") + " ticked below &mdash; "
+        + "untick if you've changed your mind.";
+    }
+
+    el("form").hidden = false;
+    draw();
+  }).catch(function (e) {
+    console.error(e);
+    el("loading").hidden = true;
+    el("badMsg").querySelector("span").textContent = "We could not reach the club's server just now.";
+    el("bad").hidden = false;
+  });
+}
+
+})();
+</script>
+</body>
+</html>

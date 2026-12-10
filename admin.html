@@ -111,6 +111,8 @@ body.read-only [data-enq],
 body.read-only [data-del],
 body.read-only [data-confirm],
 body.read-only [data-paylink],
+body.read-only [data-extraslink],
+body.read-only [data-extraspaid],
 body.read-only [data-credit],
 body.read-only #crNew,
 body.read-only [data-asa]{display:none !important}
@@ -2114,6 +2116,11 @@ function render() {
     // back to it on their own. Offered on EFT rows too, so someone who picked
     // EFT and would rather tap a card is not stuck waiting for a transfer.
     var canChase = x.payment_id && x.payment_status === "pending";
+    // Extras are only worth offering to someone whose membership is settled —
+    // chasing a half-paid member for a licence is the wrong order.
+    var paidUp = x.payment_status === "paid" || x.member_status === "active";
+    var canAddExtras = paidUp && !x.extras_payment_id && (x.member_email || x.email);
+    var canSettleExtras = x.extras_payment_id && x.extras_payment_method === "eft";
     return "<tr>"
       // A family with nobody recorded is the one the committee must chase.
       // (Do NOT put a comment between a `+` and its operand: the next line's
@@ -2128,6 +2135,14 @@ function render() {
       +   "</div>"
       +   '<div class="muted" style="font-size:12.5px">' + h(x.member_email || x.email)
       +   (x.family_name ? ' · <span class="chip" style="font-size:9.5px">' + h(x.family_name) + "</span>" : "")
+      +   (x.owed_licences
+            ? ' · <span class="chip" style="font-size:9.5px;background:#F5A52422;color:var(--warn)">'
+              + x.owed_licences + (x.owed_licences === 1 ? " licence owed" : " licences owed") + "</span>"
+            : "")
+      +   (x.extras_payment_id
+            ? ' · <span class="chip" style="font-size:9.5px">extras ' + rands(x.extras_amount_cents)
+              + " " + h(x.extras_payment_method || "") + " pending</span>"
+            : "")
       +   "</div></td>"
       + "<td>" + h(x.category_name || "—") + "</td>"
       + "<td>" + statusChip(x) + "</td>"
@@ -2142,6 +2157,14 @@ function render() {
       +   (canChase ? '<button class="btn ghost sm" data-paylink="' + h(x.payment_id)
                     + '" data-payto="' + h(x.member_email || x.email || "")
                     + '" data-paymethod="' + h(x.payment_method || "") + '">Send card link</button> ' : "")
+      +   (canSettleExtras ? '<button class="btn sm" data-extraspaid="' + h(x.extras_payment_id)
+                    + '" data-extrasamt="' + h(rands(x.extras_amount_cents))
+                    + '" data-extrasref="' + h(x.extras_reference || "")
+                    + '">Extras received</button> ' : "")
+      +   (canAddExtras ? '<button class="btn ghost sm" data-extraslink="' + h(x.id)
+                    + '" data-extrasto="' + h(x.member_email || x.email || "")
+                    + '" data-extrasowed="' + (x.owed_licences || 0)
+                    + '">Send extras link</button> ' : "")
       +   '<button class="btn ghost sm" data-open="' + h(x.id) + '">Open</button>'
       + "</td></tr>";
   }).join("");
@@ -2157,6 +2180,10 @@ document.addEventListener("click", async function (e) {
   if (conf) return confirmPayment(conf);
   var pay = e.target.closest("[data-paylink]");
   if (pay) return sendPaymentLink(pay);
+  var exl = e.target.closest("[data-extraslink]");
+  if (exl) return sendExtrasLink(exl);
+  var exp = e.target.closest("[data-extraspaid]");
+  if (exp) return confirmExtras(exp);
   var open = e.target.closest("[data-open]");
   if (open) return openMember(open.getAttribute("data-open"));
 });
@@ -2196,6 +2223,77 @@ async function sendPaymentLink(btn) {
     if (!r.ok) { alert(j.error || "That didn't work."); btn.disabled = false; btn.textContent = label; return; }
     btn.textContent = "Link sent";
     el("userMsg") && (el("userMsg").textContent = "Payment link emailed to " + (j.sentTo || to) + ".");
+  } catch (err) {
+    alert("Could not reach the club's system. Please try again.");
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+/* Email a member a link to add an ASA licence or kit to a membership they have
+   already paid for. The link opens a page listing their household; the fees are
+   priced server-side, so nothing here decides what they are charged. */
+async function sendExtrasLink(btn) {
+  var to = btn.getAttribute("data-extrasto") || "this member";
+  var owed = Number(btn.getAttribute("data-extrasowed") || 0);
+  var msg = "Email " + to + " a link to add an ASA licence or club kit?";
+  if (owed) {
+    msg += "\n\nThey asked for " + owed + (owed === 1 ? " licence" : " licences")
+         + " on their family form and were never billed, so "
+         + (owed === 1 ? "it will be" : "those will be") + " ticked for them.";
+  }
+  msg += "\n\nNothing is charged until they choose and pay.";
+  if (!confirm(msg)) return;
+
+  var label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Sending\u2026";
+
+  var session = (await sb.auth.getSession()).data.session;
+  if (!session) { alert("Your session has expired. Please sign in again."); btn.disabled = false; btn.textContent = label; return; }
+
+  try {
+    var r = await fetch(SB_URL + "/functions/v1/add-extras", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SB_KEY,
+                 Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify({ action: "send_link", memberId: btn.getAttribute("data-extraslink") }),
+    });
+    var j = await r.json();
+    if (!r.ok) { alert(j.error || "That didn't work."); btn.disabled = false; btn.textContent = label; return; }
+    btn.textContent = "Link sent";
+    el("userMsg") && (el("userMsg").textContent = "Extras link emailed to " + (j.sentTo || to) + ".");
+  } catch (err) {
+    alert("Could not reach the club's system. Please try again.");
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+/* Mark an extras EFT as received. This goes through confirm-payment rather than
+   editing the row, because confirming is what records the add-ons and puts a
+   paid licence onto the ASA export. */
+async function confirmExtras(btn) {
+  var amt = btn.getAttribute("data-extrasamt") || "";
+  var ref = btn.getAttribute("data-extrasref") || "";
+  if (!confirm("Mark " + amt + " as received" + (ref ? " (" + ref + ")" : "") + "?\n\n"
+             + "This records the licence or kit on their membership and emails them. "
+             + "Only do this once the money is actually in the account.")) return;
+
+  var label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Saving\u2026";
+
+  var session = (await sb.auth.getSession()).data.session;
+  if (!session) { alert("Your session has expired. Please sign in again."); btn.disabled = false; btn.textContent = label; return; }
+
+  try {
+    var r = await fetch(SB_URL + "/functions/v1/confirm-payment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SB_KEY,
+                 Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify({ paymentId: btn.getAttribute("data-extraspaid") }),
+    });
+    var j = await r.json();
+    if (!r.ok) { alert(j.error || "That didn't work."); btn.disabled = false; btn.textContent = label; return; }
+    el("userMsg") && (el("userMsg").textContent = "Extras marked as received.");
+    load();
   } catch (err) {
     alert("Could not reach the club's system. Please try again.");
     btn.disabled = false; btn.textContent = label;
@@ -2664,7 +2762,10 @@ async function buildLicenceList() {
       dob: m.date_of_birth, gender: m.gender,
       membership: m.category_name, family: m.family_name,
       email: m.member_email || m.email, mobile: m.mobile,
-      asa: m.asa_licence_number, status: m.member_status, under: ""
+      asa: m.asa_licence_number, status: m.member_status, under: "",
+      // A non-family main member only appears here because an ASA add-on was
+      // bought, so it is paid for by definition.
+      paid: true
     });
   });
 
@@ -2683,7 +2784,10 @@ async function buildLicenceList() {
       membership: m.category_name, family: m.family_name,
       email: m.member_email || m.email, mobile: m.mobile,
       asa: f.asa_licence_number, status: m.member_status,
-      under: self ? "" : m.first_name + " " + m.last_name
+      under: self ? "" : m.first_name + " " + m.last_name,
+      // Ticked on the family form is a REQUEST. Only asa_paid_at means the club
+      // has the money, and only then should ASA be asked to register them.
+      paid: !!f.asa_paid_at
     });
   });
 
@@ -2717,15 +2821,19 @@ el("exportAsa").addEventListener("click", async function () {
       ["Family name",   function (p) { return p.family; }],
       ["Email",         function (p) { return p.email; }],
       ["Mobile",        function (p) { return p.mobile; }],
-      ["ASA number",    function (p) { return p.asa; }]
+      ["ASA number",    function (p) { return p.asa; }],
+      ["Licence paid",  function (p) { return p.paid ? "Yes" : "NOT PAID"; }]
     ], ready, "fhac-asa");
 
     var n = { Junior: 0, Adult: 0, "Over 70": 0 };
     ready.forEach(function (p) { n[ageGroup(p)]++; });
+    var unpaid = ready.filter(function (p) { return !p.paid; }).length;
     el("userMsg").textContent =
       ready.length + " people need an ASA licence \u2014 " + n.Adult + " adult, "
       + n.Junior + " junior, " + n["Over 70"] + " over 70."
-      + (waiting ? " " + waiting + " more asked for one but their membership is not active yet, so they are not in this file." : "");
+      + (waiting ? " " + waiting + " more asked for one but their membership is not active yet, so they are not in this file." : "")
+      + (unpaid ? " " + unpaid + " of them have NOT paid for the licence \u2014 see the Licence paid column, and"
+                + " use Send extras link on their row to collect it." : "");
   } catch (err) {
     alert(err.message || "That didn't work.");
   }

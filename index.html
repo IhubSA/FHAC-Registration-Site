@@ -661,6 +661,24 @@ footer.site a:hover{color:var(--gold)}
     <p class="lead">Three things have to happen: club membership, your ASA licence, and payment. We handle
     membership and payment right here &mdash; it takes about two minutes. The licence is on Athletics South
     Africa&rsquo;s own site, and we walk you through it afterwards.</p>
+
+    <!-- Already paid, and now wants an ASA licence they didn't tick. Sending it
+         by email rather than opening the page means nobody can look up whether
+         an address belongs to a member. -->
+    <div class="panel pad stack g12" style="max-width:62ch">
+      <div class="stack g4">
+        <p style="font-weight:600;margin:0">Already a member and need an ASA licence?</p>
+        <p class="muted" style="font-size:14px;margin:0">If you have paid and then realised you wanted a
+        licence &mdash; or a club vest &mdash; you don&rsquo;t need to join again. Give us the email address
+        on your membership and we&rsquo;ll send you a link to add it and pay.</p>
+      </div>
+      <div class="row" style="gap:10px;flex-wrap:wrap">
+        <input class="i" id="exEmail" type="email" placeholder="you@example.com"
+               style="flex:1;min-width:200px" autocomplete="email">
+        <button class="btn btn-ghost" id="exSend">Email me a link</button>
+      </div>
+      <div class="note good" id="exDone" hidden><span></span></div>
+    </div>
   </div></section>
 
   <section class="band" style="padding-top:0"><div class="wrap">
@@ -2240,6 +2258,44 @@ sbGet("membership_categories").then(function(c){ CATS=c; return sbGet("add_ons")
   });
 
 renderVerdict(); renderJoinStep();
+
+/* ─── already a member: email me a link to add extras ─── */
+(function () {
+  var btn = el("exSend"), box = el("exEmail"), done = el("exDone");
+  if (!btn || !box) return;
+
+  function say(msg) {
+    done.querySelector("span").textContent = msg;
+    done.hidden = false;
+  }
+
+  btn.addEventListener("click", function () {
+    var email = (box.value || "").trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      say("That doesn\u2019t look like an email address \u2014 please check it.");
+      return;
+    }
+    btn.disabled = true; btn.textContent = "Sending\u2026";
+    fetch(SB_URL + "/functions/v1/add-extras", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+      body: JSON.stringify({ action: "request", email: email })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        // The same answer either way, so this cannot be used to find out who
+        // belongs to the club.
+        say(j.message || "If that address belongs to a paid-up member, the link is on its way.");
+        btn.textContent = "Sent";
+        box.value = "";
+      })
+      .catch(function (e) {
+        console.error(e);
+        say("We could not reach the club\u2019s server. Please try again, or email membership@fishhoekac.com.");
+        btn.disabled = false; btn.textContent = "Email me a link";
+      });
+  });
+})();
 
 /* ─── race entry ───
    The form is built from whatever the club has loaded in the organiser console:
