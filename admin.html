@@ -23,6 +23,11 @@
 body{margin:0;background:var(--ink);color:var(--chalk);
      font:15px/1.6 "IBM Plex Sans",system-ui,sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,3vw,32px)}
+/* The membership table has nine columns and two action buttons. On a desktop
+   monitor there is room for all of it, so take the room rather than scrolling
+   sideways inside a 1240px box. Prose keeps its own ch-based caps. */
+@media(min-width:1400px){.wrap{max-width:1560px}}
+@media(min-width:1800px){.wrap{max-width:1760px}}
 h1,h2,h3{font-family:"Big Shoulders Display",Arial Narrow,sans-serif;font-weight:800;
          text-transform:uppercase;line-height:.95;margin:0}
 h1{font-size:clamp(26px,4vw,38px)}
@@ -76,7 +81,17 @@ table{width:100%;border-collapse:collapse;min-width:900px}
 th{font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:500;letter-spacing:.13em;
    text-transform:uppercase;color:var(--mute);text-align:left;padding:12px 14px;
    border-bottom:1px solid var(--line);background:var(--ink3);white-space:nowrap}
-td{padding:12px 14px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+td{padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+th{padding:10px 12px}
+/* Amounts, references and dates are short and must never wrap: "08 Dec 26"
+   breaking over three lines was setting the height of every row. */
+td.num{white-space:nowrap}
+/* The name itself stays on one line; the household chip wraps under it. */
+td .mname{font-weight:600;white-space:nowrap}
+td .msub{color:var(--mute);font-size:12.5px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+td .btn.sm{padding:6px 10px;font-size:12.5px}
+/* "Senior, over 70" is a category, not a sentence — don't break it in two. */
+#rows td:nth-child(2){white-space:nowrap}
 tbody tr:last-child td{border-bottom:0}
 tbody tr:hover{background:var(--ink3)}
 
@@ -2126,21 +2141,21 @@ function render() {
       // (Do NOT put a comment between a `+` and its operand: the next line's
       //  `+` then reads as a unary plus, which turned every name into
       //  "Rob Lawson0" and families into "Parent HouseholdNaN".)
-      + '<td><div style="font-weight:600">' + h(x.first_name + " " + x.last_name)
+      + '<td><div class="mname">' + h(x.first_name + " " + x.last_name)
       +   (x.category_code === "family"
             ? (x.household_count > 0
                 ? '<span class="hh">+' + x.household_count + " in household</span>"
                 : '<span class="hh" style="background:#F5A52422;color:var(--warn)">household not recorded</span>')
             : "")
       +   "</div>"
-      +   '<div class="muted" style="font-size:12.5px">' + h(x.member_email || x.email)
-      +   (x.family_name ? ' · <span class="chip" style="font-size:9.5px">' + h(x.family_name) + "</span>" : "")
+      +   '<div class="msub"><span>' + h(x.member_email || x.email) + "</span>"
+      +   (x.family_name ? '<span class="chip" style="font-size:9.5px">' + h(x.family_name) + "</span>" : "")
       +   (x.owed_licences
-            ? ' · <span class="chip" style="font-size:9.5px;background:#F5A52422;color:var(--warn)">'
+            ? '<span class="chip" style="font-size:9.5px;background:#F5A52422;color:var(--warn)">'
               + x.owed_licences + (x.owed_licences === 1 ? " licence owed" : " licences owed") + "</span>"
             : "")
       +   (x.extras_payment_id
-            ? ' · <span class="chip" style="font-size:9.5px">extras ' + rands(x.extras_amount_cents)
+            ? '<span class="chip" style="font-size:9.5px">extras ' + rands(x.extras_amount_cents)
               + " " + h(x.extras_payment_method || "") + " pending</span>"
             : "")
       +   "</div></td>"
@@ -2151,7 +2166,7 @@ function render() {
       + '<td class="num" style="color:var(--gold)">' + h(x.reference || "—") + "</td>"
       + '<td class="num">' + (x.asa_licence_number ? h(x.asa_licence_number)
           : '<span class="muted">—</span>') + "</td>"
-      + '<td class="num muted">' + day(x.created_at) + "</td>"
+      + '<td class="num muted" style="white-space:nowrap">' + day(x.created_at) + "</td>"
       + '<td style="text-align:right;white-space:nowrap">'
       +   (canConfirm ? '<button class="btn sm" data-confirm="' + h(x.payment_id) + '">Mark received</button> ' : "")
       +   (canChase ? '<button class="btn ghost sm" data-paylink="' + h(x.payment_id)
