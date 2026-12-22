@@ -103,6 +103,12 @@ tbody tr:hover{background:var(--ink3)}
 .chip.crit{background:#FF5C571F;color:var(--crit)}
 .chip.gold{background:#F2CE0022;color:var(--gold)}
 .chip.mute{background:#1F2939;color:var(--mute)}
+.markpair{display:inline-flex;align-items:center;gap:5px;margin-right:6px;padding:3px 3px 3px 9px;
+  border:1px dashed #30415A;border-radius:999px;font-size:11.5px;color:var(--mute);vertical-align:middle}
+.markpair .btn.sm{padding:4px 9px;font-size:11.5px}
+.linkish{background:none;border:0;padding:0;font:inherit;color:var(--gold);cursor:pointer;
+  text-decoration:underline;text-underline-offset:2px}
+.linkish:hover{opacity:.85}
 .permrow td{border-bottom:1px solid var(--line)}
 .hh{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.06em;color:var(--mute);
     background:var(--ink4);border-radius:4px;padding:2px 6px;margin-left:7px;white-space:nowrap}
@@ -2218,8 +2224,16 @@ function render() {
   // Quiet, not a banner: every member predates the question, so a nag would sit
   // there for weeks. The filter is how Max works through them.
   var unmarked = rows.filter(function (x) { return !x.joining_as; }).length;
-  el("count").textContent = list.length + " of " + rows.length + " shown"
-    + (unmarked ? " \u00b7 " + unmarked + " not marked new or renewal" : "");
+  el("count").innerHTML = list.length + " of " + rows.length + " shown"
+    + (unmarked && canEdit
+        ? ' \u00b7 <button type="button" id="showUnmarked" class="linkish">'
+          + unmarked + " not marked new or renewal</button>"
+        : unmarked ? " \u00b7 " + unmarked + " not marked new or renewal" : "");
+  var su = el("showUnmarked");
+  if (su) su.addEventListener("click", function () {
+    el("filter").value = "joining_unknown";
+    render();
+  });
 
   if (!list.length) {
     el("rows").innerHTML = '<tr><td colspan="9" class="muted" style="padding:28px;text-align:center">'
@@ -2274,6 +2288,13 @@ function render() {
           : '<span class="muted">—</span>') + "</td>"
       + '<td class="num muted" style="white-space:nowrap">' + day(x.created_at) + "</td>"
       + '<td style="text-align:right;white-space:nowrap">'
+      // Marking 100 members is a scrolling job, so the control lives in the row,
+      // at the right-hand edge where the eye already is — not only in the drawer
+      // and not only on the category chip, which scrolls off screen.
+      +   (canEdit && !x.joining_as
+            ? '<span class="markpair">Mark<button class="btn ghost sm" data-rowjoin="new" data-id="'
+              + h(x.id) + '">New</button><button class="btn ghost sm" data-rowjoin="renewal" data-id="'
+              + h(x.id) + '">Renewal</button></span> ' : "")
       +   (canConfirm ? '<button class="btn sm" data-confirm="' + h(x.payment_id) + '">Mark received</button> ' : "")
       +   (canChase ? '<button class="btn ghost sm" data-paylink="' + h(x.payment_id)
                     + '" data-payto="' + h(x.member_email || x.email || "")
@@ -2305,9 +2326,30 @@ document.addEventListener("click", async function (e) {
   if (exl) return sendExtrasLink(exl);
   var exp = e.target.closest("[data-extraspaid]");
   if (exp) return confirmExtras(exp);
+  var rj = e.target.closest("[data-rowjoin]");
+  if (rj) return markJoining(rj);
   var open = e.target.closest("[data-open]");
   if (open) return openMember(open.getAttribute("data-open"));
 });
+
+/* Mark new/renewal straight from the row. Writes, then updates the row in place
+   so the list does not jump back to the top mid-way through a hundred of them.
+   On failure the buttons come back, because a silent no-op here would look
+   exactly like success. */
+async function markJoining(btn) {
+  var id = btn.getAttribute("data-id");
+  var v = btn.getAttribute("data-rowjoin");
+  var pair = btn.closest(".markpair");
+  if (pair) { pair.textContent = "Saving\u2026"; }
+  var r = await sb.from("members").update({ joining_as: v }).eq("id", id);
+  if (r.error) {
+    alert("Could not save that: " + r.error.message);
+    render();
+    return;
+  }
+  rows.forEach(function (x) { if (x.id === id) x.joining_as = v; });
+  render();
+}
 
 /* Email a member a link back to their unfinished card payment. It reopens the
    payment that already exists rather than starting a new application, so what
