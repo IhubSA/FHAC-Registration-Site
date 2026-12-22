@@ -783,6 +783,24 @@ footer.site a:hover{color:var(--gold)}
         <div class="jstep" data-js="2" hidden>
           <div class="stack g20">
             <h3 class="d4">Your details</h3>
+
+            <!-- Asked here rather than worked out: the club has no record of who
+                 ran with them before the site existed, and a renewing member's
+                 ASA licence is renewed rather than issued fresh. -->
+            <div class="stack g10" id="qJoiningWrap">
+              <span style="font-size:12.5px;font-weight:600;color:#AEB7C6">Have you been a Fish Hoek member before? *</span>
+              <div class="stack g12" id="qJoining">
+                <label class="opt" data-joining="new"><input type="radio" name="joining">
+                  <span style="flex:1"><span class="ot">No &mdash; this is my first season</span>
+                  <span class="os">New to the club. If you need an ASA licence it will be issued to you for
+                  the first time.</span></span></label>
+                <label class="opt" data-joining="renewal"><input type="radio" name="joining">
+                  <span style="flex:1"><span class="ot">Yes &mdash; I&rsquo;m renewing</span>
+                  <span class="os">You&rsquo;ve been a member before, even if it was a while ago or on paper.
+                  An existing ASA licence is renewed rather than issued fresh.</span></span></label>
+              </div>
+            </div>
+
             <div class="grid c2" style="gap:14px">
               <label class="f" for="jFirst">First name *<input class="i" id="jFirst" autocomplete="given-name"></label>
               <label class="f" for="jLast">Surname *<input class="i" id="jLast" autocomplete="family-name"></label>
@@ -1558,7 +1576,7 @@ var JUNIOR_LICENCE_FROM_YEAR=2008;
 
 var CATS=[], ADDONS=[];
 var jStep=1;
-var ans={dob:"",who:"self",race:"yes",student:false,kit:false,method:"card",idType:"sa_id"};
+var ans={dob:"",who:"self",race:"yes",student:false,kit:false,method:"card",idType:"sa_id",joining:""};
 
 function sbGet(t){
   return fetch(SB_URL+"/rest/v1/"+t+"?select=code,name,description,price_cents&active=eq.true&order=sort_order",
@@ -2106,6 +2124,7 @@ function pickGroup(wrapId, attr, key){
     renderVerdict(); renderJoinStep();
   });
 }
+pickGroup("qJoining","data-joining","joining");
 pickGroup("qWho","data-who","who");
 pickGroup("qRace","data-race","race");
 pickGroup("payOpts","data-method","method");
@@ -2227,6 +2246,7 @@ function prettyDob(iso){
 function stepProblem(){
   if(jStep===1 && !ans.dob) return "Please put your date of birth in — it sets your category.";
   if(jStep===2){
+    if(!ans.joining) return "Please say whether you have been a Fish Hoek member before.";
     if(!el("jFirst").value.trim()) return "Please give your first name.";
     if(!el("jLast").value.trim())  return "Please give your surname.";
     var em=el("jEmail").value.trim();
@@ -2293,7 +2313,8 @@ el("jNext").addEventListener("click",function(){
     memberEmail:el("jMemberEmail").value.trim(),
     categoryCode:pick.code, wantsAsaLicence:wantsLicence(), wantsKit:ans.kit,
     familyMembers: pick.code==="family" ? familyPayload() : [],
-    method:ans.method, consentPopia:true, consentMarketing:el("cbMarketing").checked
+    method:ans.method, joiningAs:ans.joining || null,
+    consentPopia:true, consentMarketing:el("cbMarketing").checked
   })}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
     .then(function(res){
       if(!res.ok){ joinError(res.j.error||"Something went wrong. Please try again."); renderJoinStep(); return; }
