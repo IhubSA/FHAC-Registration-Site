@@ -121,16 +121,19 @@ input.code{font-family:"IBM Plex Mono",monospace;font-size:26px;letter-spacing:1
 .fmt .btn:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
 .fmt .btn.on{background:var(--gold);color:#0A0D13;border-color:var(--gold);font-weight:600}
 
-/* Row-level actions a viewer must not be offered. */
-body.read-only [data-enq],
-body.read-only [data-del],
-body.read-only [data-confirm],
-body.read-only [data-paylink],
-body.read-only [data-extraslink],
-body.read-only [data-extraspaid],
-body.read-only [data-credit],
-body.read-only #crNew,
-body.read-only [data-asa]{display:none !important}
+/* Row-level actions, hidden by the capability they need rather than by one
+   blanket read-only flag. An account can hold one and not the others: the
+   Membership Secretary edits members and confirms payments but does not
+   manage content, and the two must not be bundled. */
+body.no-pay [data-confirm],
+body.no-pay [data-paylink],
+body.no-pay [data-extraslink],
+body.no-pay [data-extraspaid],
+body.no-edit [data-asa],
+body.no-content [data-enq],
+body.no-content [data-del],
+body.no-content [data-credit],
+body.no-content #crNew{display:none !important}
 /* Touch devices: give every control a finger-sized target, per the 44px
    guideline. Only on coarse pointers, so mouse layouts are untouched. */
 @media (pointer:coarse){
@@ -678,11 +681,20 @@ function rands(cents) {
   return "R " + (cents / 100).toLocaleString("en-ZA", { minimumFractionDigits: 0 });
 }
 
-/* ─── access level ───
-   The database is what actually enforces this: a viewer's writes are refused
-   by restrictive RLS policies, and the EFT function checks separately. This
-   only stops the console offering buttons that would fail. */
-var canEdit = false;
+/* ─── what this account may do ───
+   The database is what actually enforces this: RLS policies and the edge
+   functions check the same permissions again. This only stops the console
+   offering buttons that would fail.
+
+   Each capability is "admin, or this account's own switch", which is exactly
+   what committee_can() applies in the database. Reading access_level alone
+   locks out an account that holds the switch without being an administrator,
+   which is how the Membership Secretary and the Treasurer ended up unable to
+   mark an EFT received. */
+var isAdmin = false;     // may manage committee logins
+var canEdit = false;     // may change member records and ASA numbers
+var canPay = false;      // may confirm payments and send payment links
+var canContent = false;  // may manage races, results and enquiries
 
 /* The Yoco notification controls change how money reaches the club, so they are
    not part of being a committee administrator. Only these accounts see them,
@@ -695,25 +707,38 @@ function isOwner(email) {
 }
 
 function applyAccess() {
+  // Committee logins are managed by an administrator and nobody else, whatever
+  // the other switches say. Household invites are an admin action in the
+  // household function too, so the button matches the server.
   var ut = el("usersTab");
-  if (ut) ut.hidden = !canEdit;
+  if (ut) ut.hidden = !isAdmin;
   var af = el("askFamilies");
-  if (af) af.hidden = !canEdit;
-  if (canEdit) return;
+  if (af) af.hidden = !isAdmin;
 
-  // Anything that changes data, hidden rather than left to fail.
-  ["newRaceBtn", "newRaceForm", "mAdd", "rdPublish", "rdDelete", "doImport", "cancelImport"]
-    .forEach(function (id) { var n = el(id); if (n) n.hidden = true; });
+  document.body.classList.toggle("no-edit", !canEdit);
+  document.body.classList.toggle("no-pay", !canPay);
+  document.body.classList.toggle("no-content", !canContent);
 
-  var upload = el("upFile");
-  if (upload) {
-    upload.disabled = true;
-    upload.closest(".panel").hidden = true;
+  // The ASA number import writes to member and household records.
+  var asaBtn = el("asaImportOpen");
+  if (asaBtn) asaBtn.hidden = !canEdit;
+
+  if (!canContent) {
+    // Results and races: anything that changes data, hidden rather than left
+    // to fail against a policy.
+    ["newRaceBtn", "newRaceForm", "mAdd", "rdPublish", "rdDelete", "doImport", "cancelImport"]
+      .forEach(function (id) { var n = el(id); if (n) n.hidden = true; });
+
+    var upload = el("upFile");
+    if (upload) {
+      upload.disabled = true;
+      if (upload.closest(".panel")) upload.closest(".panel").hidden = true;
+    }
+    var byHand = el("mAdd");
+    if (byHand && byHand.closest(".panel")) byHand.closest(".panel").hidden = true;
   }
-  var byHand = el("mAdd");
-  if (byHand && byHand.closest(".panel")) byHand.closest(".panel").hidden = true;
 
-  document.body.classList.add("read-only");
+  if (canEdit || canPay || canContent) return;
 
   var banner = document.createElement("div");
   banner.className = "note";
@@ -2071,21 +2096,26 @@ async function start() {
   // RLS decides what this account can see. A signed-in person who is not on
   // committee_members simply gets nothing back, so the check is the database's
   // rather than this page's.
-  var me = await sb.from("committee_members").select("full_name, role, access_level").maybeSingle();
+  var me = await sb.from("committee_members")
+    .select("full_name, role, access_level, can_edit_members, can_confirm_payments, can_manage_content")
+    .maybeSingle();
   if (me.error || !me.data) {
     await sb.auth.signOut();
     gateError("That account is signed in, but it is not on the committee list. Ask for it to be added.");
     return;
   }
 
-  canEdit = me.data.access_level === "admin";
+  isAdmin    = me.data.access_level === "admin";
+  canEdit    = isAdmin || me.data.can_edit_members === true;
+  canPay     = isAdmin || me.data.can_confirm_payments === true;
+  canContent = isAdmin || me.data.can_manage_content === true;
   el("integrations").hidden = !isOwner(user.email);
 
   el("gate").hidden = true;
   el("app").hidden = false;
   el("who").textContent = (me.data.full_name || user.email)
     + (me.data.role ? " · " + me.data.role : "")
-    + (canEdit ? "" : " · read-only");
+    + (canEdit || canPay || canContent ? "" : " · read-only");
   applyAccess();
   await load();
 }
