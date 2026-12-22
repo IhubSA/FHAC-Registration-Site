@@ -689,13 +689,14 @@ footer.site a:hover{color:var(--gold)}
     <div class="grid c3" style="gap:14px">
       <div class="panel pad stack g8">
         <p class="eyebrow m">1 &middot; Membership</p>
-        <p style="font-size:14px;margin:0">Answer three questions and we work out your category. Adult R700,
-        household R650, junior or student R185, social R165, over 70 free.</p>
+        <p style="font-size:14px;margin:0">Answer three questions and we work out your category.
+        <span id="howFees">Adult R500, household R650, junior or student R185, social R165, over 70 free.</span></p>
       </div>
       <div class="panel pad stack g8">
         <p class="eyebrow m">2 &middot; ASA licence</p>
         <p style="font-size:14px;margin:0">Only if you run official road, trail, track or cross-country races.
-        R200 adult, R80 junior. <b style="color:var(--chalk)">Not needed</b> for time trial or club runs.</p>
+        <span id="howAsa">R200 adult, R80 junior.</span> <b style="color:var(--chalk)">Not needed</b> for time
+        trial or club runs.</p>
       </div>
       <div class="panel pad stack g8">
         <p class="eyebrow m">3 &middot; Payment</p>
@@ -704,7 +705,7 @@ footer.site a:hover{color:var(--gold)}
       </div>
     </div>
 
-    <div class="note"><span><b style="color:var(--gold)">Joining as a household?</b> The R650 covers everyone,
+    <div class="note"><span><b style="color:var(--gold)">Joining as a household?</b> The <span id="howFam">R650</span> covers everyone,
       but <b style="color:var(--chalk)">an ASA licence is per person</b> &mdash; it is not included and it is not
       shared. You will list everyone the membership covers, yourself first, and tick a licence for each person
       who races. Tick nobody if none of you enters official races.</span></div>
@@ -2364,6 +2365,38 @@ function showResult(j){
 /* ---- load the races the club has set ---- */
 loadRaces();
 
+/* The "Before you start" cards quote fees. They were typed by hand and the adult
+   figure drifted to R700 — the adult membership plus an ASA licence — which read
+   as if the licence were compulsory. Build them from the same rows the wizard
+   charges from, so a fee change on the club's side can never leave them stale.
+   Only the five codes pickCategory() can return are listed; `single` and
+   `student` are legacy rows nothing assigns. */
+function fillHowToFees() {
+  function cat(code) {
+    for (var i = 0; i < CATS.length; i++) if (CATS[i].code === code) return CATS[i];
+    return null;
+  }
+  function addon(code) {
+    for (var i = 0; i < ADDONS.length; i++) if (ADDONS[i].code === code) return ADDONS[i];
+    return null;
+  }
+  function fee(c) { return c.price_cents ? rands(c.price_cents / 100) : "free"; }
+
+  var adult = cat("adult"), fam = cat("family"), jun = cat("junior"),
+      soc = cat("social"), old = cat("senior70");
+  if (adult && fam && jun && soc && old) {
+    el("howFees").textContent = "Adult " + fee(adult) + ", household " + fee(fam)
+      + ", junior or student " + fee(jun) + ", social " + fee(soc)
+      + ", over 70 " + fee(old) + ".";
+  }
+  if (fam) el("howFam").textContent = fee(fam);
+
+  var aa = addon("asa_adult"), aj = addon("asa_junior");
+  if (aa && aj) {
+    el("howAsa").textContent = fee(aa) + " adult, " + fee(aj) + " junior.";
+  }
+}
+
 /* ---- load live prices ---- */
 sbGet("membership_categories").then(function(c){ CATS=c; return sbGet("add_ons"); })
   .then(function(a){
@@ -2373,6 +2406,7 @@ sbGet("membership_categories").then(function(c){ CATS=c; return sbGet("add_ons")
         +'<div class="v num" style="color:var(--gold)">'+(m.price_cents?rands(m.price_cents/100):"Free")+'</div>'
         +'<div class="sub" style="display:block;line-height:1.5">'+h(m.description||"")+'</div></div>';
     }).join("");
+    fillHowToFees();
     renderVerdict(); renderJoinStep();
   })
   .catch(function(e){
