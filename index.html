@@ -681,6 +681,40 @@ footer.site a:hover{color:var(--gold)}
     </div>
   </div></section>
 
+  <!-- How it works, before the form rather than after it. The thing people get
+       wrong is the ASA licence on a household membership, so that gets its own
+       line rather than a footnote. -->
+  <section class="band" style="padding-top:0;padding-bottom:clamp(20px,3vw,28px)"><div class="wrap stack g16">
+    <h2 class="d4">Before you start</h2>
+    <div class="grid c3" style="gap:14px">
+      <div class="panel pad stack g8">
+        <p class="eyebrow m">1 &middot; Membership</p>
+        <p style="font-size:14px;margin:0">Answer three questions and we work out your category. Adult R700,
+        household R650, junior or student R185, social R165, over 70 free.</p>
+      </div>
+      <div class="panel pad stack g8">
+        <p class="eyebrow m">2 &middot; ASA licence</p>
+        <p style="font-size:14px;margin:0">Only if you run official road, trail, track or cross-country races.
+        R200 adult, R80 junior. <b style="color:var(--chalk)">Not needed</b> for time trial or club runs.</p>
+      </div>
+      <div class="panel pad stack g8">
+        <p class="eyebrow m">3 &middot; Payment</p>
+        <p style="font-size:14px;margin:0">Card or EFT, in the same visit. Card is active straight away; an EFT
+        is active once the club sees the transfer.</p>
+      </div>
+    </div>
+
+    <div class="note"><span><b style="color:var(--gold)">Joining as a household?</b> The R650 covers everyone,
+      but <b style="color:var(--chalk)">an ASA licence is per person</b> &mdash; it is not included and it is not
+      shared. You will list everyone the membership covers, yourself first, and tick a licence for each person
+      who races. Tick nobody if none of you enters official races.</span></div>
+
+    <p class="muted" style="font-size:13px;margin:0;max-width:72ch">Two things people ask afterwards: the licence
+      is a <b style="color:var(--chalk)">cloth bib collected at the clubhouse</b>, never emailed &mdash; bring the
+      printed, signed summary or you cannot collect it. And if you forget a licence now, you do not rejoin:
+      use the box above and we send you a link to add it.</p>
+  </div></section>
+
   <section class="band" style="padding-top:0"><div class="wrap">
     <div class="stepnow" id="joinStepsnow"><div class="sl"><span class="sc"></span><span class="st"></span></div><div class="sbar"><i style="width:0"></i></div></div>
     <div class="steps" id="joinSteps">
@@ -818,11 +852,11 @@ footer.site a:hover{color:var(--gold)}
                   than by household, so each person needs their own details &mdash; and their own licence if
                   they are going to run a WPA race.
                 </p>
-                <div class="note" style="border-left-color:var(--gold)"><span><b style="color:var(--gold)">Add
-                  yourself to this list too.</b> Your own ASA licence is not included automatically &mdash;
-                  everyone who needs one, you included, has to be listed here and ticked below.</span></div>
+                <div class="note" style="border-left-color:var(--gold)"><span><b style="color:var(--gold)">Licences
+                  are per person, not per household.</b> You are already first on the list. Tick a licence for
+                  everyone who will run official races &mdash; including yourself &mdash; and leave it unticked
+                  for anyone who only does time trials and club runs.</span></div>
                 <div id="famList"></div>
-                <div class="note" id="famSelfNote" hidden style="border-left-color:var(--warn)"><span></span></div>
                 <button type="button" class="btn btn-ghost btn-sm" id="famAdd" style="align-self:flex-start">
                   + Add a family member</button>
                 <div class="note" id="famJunior" hidden><span><b style="color:var(--gold)">Juniors born 2008
@@ -1812,6 +1846,32 @@ function famRow(i){
   var f = house[i];
   var jun = famIsJunior(f.dob);
   var price = famLicencePrice(f.dob);
+
+  /* The member's own row is filled in from what they typed a step ago, so it is
+     shown rather than asked again — and it cannot be removed, because a family's
+     licences come only from this list. The licence tick is still theirs. */
+  if (f.self) {
+    return '<div class="panel pad stack g12" style="margin-bottom:12px;border-color:var(--gold)" data-fi="'+i+'">'
+     + '<div class="row" style="justify-content:space-between;align-items:center">'
+     +   '<span class="eyebrow">You</span>'
+     +   '<span class="chip gold">Main member</span>'
+     + '</div>'
+     + '<div class="row" style="gap:14px;flex-wrap:wrap;font-size:14px">'
+     +   '<span style="font-weight:600">'+(h(f.first+" "+f.last).trim() || "Your name")+'</span>'
+     +   '<span class="muted">'+(f.dob ? h(f.dob) : "date of birth not set")+'</span>'
+     +   '<span class="muted">'+(f.idNum ? h(f.idType==="passport" ? "Passport" : "ID")+" on file" : "no ID yet")+'</span>'
+     + '</div>'
+     + '<p class="muted" style="font-size:12.5px;margin:0">Taken from the details you gave on the previous step. '
+     +   'Go back if any of it is wrong.</p>'
+     + '<label class="opt'+(f.lic?" sel":"")+'"><input type="checkbox" data-ff="lic"'+(f.lic?" checked":"")+'>'
+     +   '<span style="flex:1"><span class="ot">ASA licence for you</span>'
+     +   '<span class="os">Needed to run any official WPA or ASA race'
+     +   (f.dob ? ' \u2014 '+(jun?"junior":"adult")+' rate, '+rands(price/100) : '')
+     +   '. A family membership does not include it.</span></span></label>'
+     + '<div class="note" data-famerr="'+i+'" hidden style="border-left-color:var(--crit)"></div>'
+     + '</div>';
+  }
+
   return '<div class="panel pad stack g12" style="margin-bottom:12px" data-fi="'+i+'">'
    + '<div class="row" style="justify-content:space-between;align-items:center">'
    +   '<span class="eyebrow m">Person '+(i+1)+'</span>'
@@ -1856,39 +1916,61 @@ function famRow(i){
 function renderFam(){
   el("famList").innerHTML = house.map(function(_,i){ return famRow(i); }).join("");
   el("famJunior").hidden = !house.some(function(f){ return f.lic && famIsJunior(f.dob); });
-  checkSelfListed();
   renderSummary();
-}
-
-/* People assume a family membership covers their own licence. It does not: the
-   licence is per person and only the people listed here get one. This says so
-   out loud when their own ID number is not among them — matched on the number
-   rather than the name, so it is a fact and not a guess. */
-function checkSelfListed(){
-  var box = el("famSelfNote"); if(!box) return;
-  if(decideCategory().code !== "family"){ box.hidden = true; return; }
-
-  var mine = (el("jIdNum").value || "").replace(/\s/g,"");
-  var anyLicence = house.some(function(f){ return f.lic; });
-  var listed = mine && house.some(function(f){
-    return (f.idNum || "").replace(/\s/g,"") === mine;
-  });
-
-  if(!mine || listed){ box.hidden = true; return; }
-
-  box.querySelector("span").innerHTML = anyLicence
-    ? '<b style="color:var(--warn)">You are not on this list.</b> You have asked for a licence for '
-      + 'someone else, but not for yourself. If you are going to run a WPA race, add yourself as a '
-      + 'person above and tick the licence box — it is not included automatically.'
-    : '<b style="color:var(--warn)">You are not on this list.</b> That is fine if nobody else needs '
-      + 'registering, but if you are going to run a WPA race, add yourself above and tick the licence box.';
-  box.hidden = false;
 }
 
 function blankFamily(){
   return { first:"", last:"", dob:"", gender:"", idType:"sa_id", idNum:"",
-           passportCountry:"", relationship:"", lic:false };
+           passportCountry:"", relationship:"", lic:false, self:false };
 }
+
+/* The main member is the first person on the household list, filled in from the
+   details they have already given. Nearly a third of families used to leave
+   themselves off it, and because a family's licences come only from this list,
+   leaving yourself off meant no licence for yourself — the thing people were
+   most often getting wrong. Now it cannot happen by omission: you are on the
+   list, and the only question is whether you tick the licence. */
+function selfRow(){
+  return {
+    first: (el("jFirst").value || "").trim(),
+    last:  (el("jLast").value  || "").trim(),
+    dob:   ans.dob || "",
+    gender:(el("jGender").value || ""),
+    idType: ans.idType || "sa_id",
+    idNum: (el("jIdNum").value || "").replace(/\s/g, ""),
+    passportCountry: (el("jPassCountry").value || "").trim(),
+    relationship: "",
+    lic: ans.race === "yes",
+    self: true
+  };
+}
+
+/* Called whenever the household step is shown, so going back to change a name,
+   a date of birth or the racing answer is reflected here. Only the identity is
+   refreshed: a licence box the member has ticked or unticked is theirs. */
+function syncSelfRow(){
+  var fresh = selfRow();
+  if(!house.length || !house[0].self){
+    house.unshift(fresh);
+    return;
+  }
+  var keep = house[0].lic;
+  house[0] = fresh;
+  house[0].lic = keep;
+}
+
+/* The household list is on the same step as the member's own details, so their
+   row is rebuilt as they type rather than captured once on arrival. */
+function refreshSelfRow(){
+  if (!el("famWrap") || el("famWrap").hidden) return;
+  syncSelfRow();
+  renderFam();
+}
+["jFirst", "jLast", "jIdNum", "jGender", "jPassCountry"].forEach(function(id){
+  var n = el(id); if (!n) return;
+  n.addEventListener("input", refreshSelfRow);
+  n.addEventListener("change", refreshSelfRow);
+});
 
 el("famAdd").addEventListener("click", function(){
   if (house.length >= 10) return;
@@ -1898,7 +1980,11 @@ el("famAdd").addEventListener("click", function(){
 
 el("famList").addEventListener("click", function(e){
   var del = e.target.closest("[data-famdel]");
-  if (del) { house.splice(Number(del.dataset.famdel), 1); renderFam(); return; }
+  if (del) {
+    var di = Number(del.dataset.famdel);
+    if (house[di] && house[di].self) return;   // the main member is always on the list
+    house.splice(di, 1); renderFam(); return;
+  }
   var idb = e.target.closest("[data-famid]");
   if (idb) { house[Number(idb.dataset.famid)].idType = idb.dataset.t; renderFam(); }
 });
@@ -1910,7 +1996,16 @@ el("famList").addEventListener("input", function(e){
   if (k === "lic") { f.lic = e.target.checked; renderFam(); return; }
   if (k === "first") f.first = e.target.value;
   if (k === "last") f.last = e.target.value;
-  if (k === "idNum") f.idNum = e.target.value;
+  if (k === "idNum") {
+    f.idNum = e.target.value;
+    // The ID number carries the date of birth, and the licence fee depends on
+    // it. Filling it in as they type means the price appears straight away
+    // instead of only once the date field is reached.
+    if (f.idType === "sa_id") {
+      var fromId = dobFromSaId(f.idNum.replace(/\s/g, ""));
+      if (fromId && fromId !== f.dob) { f.dob = fromId; renderFam(); return; }
+    }
+  }
   if (k === "passportCountry") f.passportCountry = e.target.value;
   if (k === "relationship") f.relationship = e.target.value;
   if (k === "dob") { f.dob = e.target.value; renderFam(); return; }
@@ -1927,6 +2022,14 @@ el("famList").addEventListener("change", function(e){
 function famProblem(){
   for (var i = 0; i < house.length; i++) {
     var f = house[i], who = f.first || ("family member " + (i+1));
+    // Your own row is copied from the previous step and has nothing to type in
+    // here, so anything missing has to be fixed where it was entered.
+    if (f.self) {
+      if (!f.first || !f.last || !f.dob || !f.gender || !f.idNum) {
+        return [i, "Some of your own details are missing. Go back a step and complete them."];
+      }
+      continue;
+    }
     if (!f.first || !f.last) return [i, "Please give a first name and surname for family member " + (i+1) + "."];
     if (!f.dob) return [i, "Please give a date of birth for " + who + "."];
     if (!f.gender) return [i, "Please say how gender should be recorded for " + who + "."];
@@ -1976,7 +2079,7 @@ function renderJoinStep(){
   syncSteps("joinSteps");
   var isFamily = decideCategory().code === "family";
   el("famWrap").hidden = !isFamily;
-  if (isFamily && !house.length) { house.push(blankFamily()); renderFam(); }
+  if (isFamily) { syncSelfRow(); renderFam(); }
 
   el("jBack").disabled = jStep<=1;
   el("joinNav").hidden = jStep===4;
@@ -2059,7 +2162,6 @@ function checkIdField(){
 el("jIdNum").addEventListener("input",checkIdField);
 // Their own ID is what decides whether they are already in the household list,
 // so the "you are not on this list" notice has to react to it too.
-el("jIdNum").addEventListener("input",function(){ try{ checkSelfListed(); }catch(e){} });
 
 el("idTypeRow").addEventListener("click",function(e){
   var b=e.target.closest("[data-idtype]"); if(!b) return;
