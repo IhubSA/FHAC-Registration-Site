@@ -264,6 +264,11 @@ input.i,select.i,textarea.i{
 }
 input.i:focus,select.i:focus,textarea.i:focus{border-color:var(--gold);outline:none}
 input.i::placeholder{color:var(--mute2)}
+/* Day / month / year. The year is widest so it never truncates; on a narrow
+   phone the three wrap to two lines rather than shrinking below a tappable size. */
+.dob3{display:flex;gap:8px;width:100%;flex-wrap:wrap}
+.dob3 select.i{flex:1 1 90px;min-width:84px;width:auto}
+.dob3 select.i[data-dobp="m"]{flex:1.4 1 120px}
 .opt{display:flex;gap:12px;align-items:flex-start;padding:15px;border:1px solid var(--line2);border-radius:9px;background:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
 .opt:hover{border-color:var(--mute2)}
 .opt input{margin:3px 0 0;accent-color:var(--gold);flex:0 0 auto;width:16px;height:16px}
@@ -737,9 +742,9 @@ footer.site a:hover{color:var(--gold)}
               overlap. Answer these and we&rsquo;ll work out which one you&rsquo;re on.</p>
             </div>
 
-            <label class="f" for="jDob">Your date of birth
+            <label class="f">Your date of birth
               <span class="hint">Sets your category and which ASA licence fee applies</span>
-              <input class="i" id="jDob" type="date">
+              <span id="jDobWrap"></span>
             </label>
 
             <div class="stack g10">
@@ -1050,7 +1055,7 @@ footer.site a:hover{color:var(--gold)}
               <label class="f">Surname *<input class="i" id="eLast"></label>
               <label class="f">Email *<span class="hint">Your entry confirmation goes here</span><input class="i" id="eEmail" type="email"></label>
               <label class="f">Mobile *<input class="i" id="eCell" inputmode="tel"></label>
-              <label class="f">Date of birth *<span class="hint">Sets your age category</span><input class="i" id="eDob" type="date"></label>
+              <label class="f">Date of birth *<span class="hint">Sets your age category</span><span id="eDobWrap"></span></label>
               <label class="f">Gender *<span class="hint">Results are run in male and female categories</span>
                 <select class="i" id="eGender">
                   <option value="">Choose&hellip;</option>
@@ -1480,6 +1485,121 @@ function h(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replac
 function el(id){return document.getElementById(id);}
 function rands(n){return "R " + n.toLocaleString("en-ZA").replace(/,/g," ");}
 
+/* ─── date of birth ───
+   A native <input type="date"> is wrong for a birth date on two counts. On
+   Android the year sits behind a dropdown inside the calendar, so someone born
+   in 1985 pages through forty-odd months to reach it. And the field's day/month
+   order follows the browser's locale, so a member typing 03/10/1985 for the
+   10th of March can be recorded as the 3rd of October. Either way the date
+   decides junior, adult or over-70, and the ASA licence fee with it, so a
+   silent slip is expensive.
+
+   Three plain selects remove both. The original input stays in the markup as a
+   hidden field and keeps its id or data-ff, so every line that reads .value,
+   writes .value, or listens for change carries on working untouched. */
+var DOB_MONTHS = ["January","February","March","April","May","June","July",
+                  "August","September","October","November","December"];
+var DOB_MIN_YEAR = new Date().getFullYear() - 100;
+
+function dobDaysIn(y, m) {           // m is 1-12; 0 when not yet chosen
+  if (!m) return 31;
+  return new Date(y || 2000, m, 0).getDate();   // day 0 of next month
+}
+
+function dobOpts(list, sel, placeholder) {
+  var out = '<option value="">' + placeholder + "</option>";
+  for (var i = 0; i < list.length; i++) {
+    var v = list[i].v, t = list[i].t;
+    out += '<option value="' + v + '"' + (String(v) === String(sel) ? " selected" : "") + ">" + t + "</option>";
+  }
+  return out;
+}
+
+/* `inner` is the original input's markup, with type="date" swapped for hidden. */
+function dobGroup(value, inner) {
+  var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
+  var y = p ? Number(p[1]) : "", m = p ? Number(p[2]) : "", d = p ? Number(p[3]) : "";
+  var days = [], months = [], years = [], i;
+  for (i = 1; i <= dobDaysIn(y, m); i++) days.push({ v: i, t: i });
+  for (i = 1; i <= 12; i++) months.push({ v: i, t: DOB_MONTHS[i - 1] });
+  for (i = new Date().getFullYear(); i >= DOB_MIN_YEAR; i--) years.push({ v: i, t: i });
+  return '<span class="dob3" data-last="' + h(p ? value : "") + '">'
+    + '<select class="i" data-dobp="d" aria-label="Day">' + dobOpts(days, d, "Day") + "</select>"
+    + '<select class="i" data-dobp="m" aria-label="Month">' + dobOpts(months, m, "Month") + "</select>"
+    + '<select class="i" data-dobp="y" aria-label="Year">' + dobOpts(years, y, "Year") + "</select>"
+    + inner + "</span>";
+}
+
+function dobPad(n) { return (n < 10 ? "0" : "") + n; }
+
+/* selects -> hidden input. Only a complete, real date is written: a half-filled
+   group must read as "no date given" so the existing required-field checks
+   still catch it, rather than quietly passing a 1 January. */
+function dobCollect(wrap) {
+  var g = function (k) { return wrap.querySelector('[data-dobp="' + k + '"]'); };
+  var dEl = g("d"), mEl = g("m"), yEl = g("y");
+  var d = Number(dEl.value), m = Number(mEl.value), y = Number(yEl.value);
+
+  // Rebuild the day list when the month changes, so 31 February cannot be held.
+  var max = dobDaysIn(y, m), keep = d;
+  if (Number(dEl.getAttribute("data-max") || 0) !== max) {
+    var days = [];
+    for (var i = 1; i <= max; i++) days.push({ v: i, t: i });
+    dEl.innerHTML = dobOpts(days, keep <= max ? keep : "", "Day");
+    dEl.setAttribute("data-max", max);
+    d = Number(dEl.value);
+  }
+
+  var input = wrap.querySelector("input");
+  input.value = (d && m && y) ? y + "-" + dobPad(m) + "-" + dobPad(d) : "";
+  return input;
+}
+
+/* hidden input -> selects, for the places that set a date in code: the SA ID
+   number filling in the date it contains, and the entry form resetting. */
+function dobPush(input) {
+  var wrap = input.closest(".dob3"); if (!wrap) return;
+  var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.value || "");
+  var y = p ? String(Number(p[1])) : "", m = p ? String(Number(p[2])) : "", d = p ? String(Number(p[3])) : "";
+  wrap.querySelector('[data-dobp="y"]').value = y;
+  wrap.querySelector('[data-dobp="m"]').value = m;
+  var dEl = wrap.querySelector('[data-dobp="d"]');
+  var max = dobDaysIn(Number(y), Number(m)), days = [];
+  for (var i = 1; i <= max; i++) days.push({ v: i, t: i });
+  dEl.innerHTML = dobOpts(days, d, "Day");
+  dEl.setAttribute("data-max", max);
+  wrap.setAttribute("data-last", input.value || "");
+}
+
+/* Focus lands on the day select, since the input it replaces is hidden. */
+function dobFocus(input) {
+  var wrap = input && input.closest && input.closest(".dob3");
+  (wrap ? wrap.querySelector('[data-dobp="d"]') : input).focus();
+}
+
+el("jDobWrap").innerHTML = dobGroup("", '<input type="hidden" id="jDob">');
+el("eDobWrap").innerHTML = dobGroup("", '<input type="hidden" id="eDob">');
+
+document.addEventListener("change", function (e) {
+  var sel = e.target.closest && e.target.closest("[data-dobp]"); if (!sel) return;
+  var wrap = sel.closest(".dob3"); if (!wrap) return;
+  var input = dobCollect(wrap);
+
+  /* Tell the page only when the date is whole, or when a whole one has just
+     been cleared. A household row redraws its card whenever the date changes,
+     so announcing the half-finished state after the first of three dropdowns
+     would wipe the dropdowns the member is still working through — they could
+     never finish one. Partial states simply wait. */
+  var was = wrap.getAttribute("data-last") || "";
+  var now = input.value || "";
+  if (now === was) return;          // nothing the page needs to hear about yet
+  wrap.setAttribute("data-last", now);
+
+  // Both, because the page listens for "change" on some dates and "input" on others.
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+});
+
 /* ─── router ─── */
 var PAGES=["home","about","races","join","enter","results","volunteer","admin","contact"];
 function go(p){
@@ -1899,7 +2019,9 @@ function famRow(i){
    + '<div class="grid c2" style="gap:14px">'
    +   '<label class="f">First name *<input class="i" data-ff="first" value="'+h(f.first)+'"></label>'
    +   '<label class="f">Surname *<input class="i" data-ff="last" value="'+h(f.last)+'"></label>'
-   +   '<label class="f">Date of birth *<input class="i" type="date" data-ff="dob" value="'+h(f.dob)+'"></label>'
+   +   '<label class="f">Date of birth *'
+   +     dobGroup(f.dob, '<input type="hidden" data-ff="dob" value="'+h(f.dob)+'">')
+   +   '</label>'
    +   '<label class="f">Gender *<select class="i" data-ff="gender">'
    +     '<option value="">Choose…</option>'
    +     '<option value="female"'+(f.gender==="female"?" selected":"")+'>Female</option>'
@@ -2265,7 +2387,7 @@ function stepProblem(){
         // sets their category and therefore the price. Pressing Continue again
         // goes straight through, because by then the two agree.
         ans.dob=fromId;
-        if(el("jDob")) el("jDob").value=fromId;
+        if(el("jDob")){ el("jDob").value=fromId; dobPush(el("jDob")); }
         renderSummary();
         return "We\u2019ve taken your date of birth from your ID number: "+prettyDob(fromId)+
                ". Check it, then press Continue again.";
@@ -2521,6 +2643,7 @@ function entStart(slug){
 function entReset(){
   ["eFirst","eLast","eEmail","eCell","eDob","eClub","eLicence","eEmgN","eEmgC","eMed"]
     .forEach(function(id){ el(id).value = ""; });
+  dobPush(el("eDob"));                       // clear the three selects too
   el("eGender").value = "";
   el("eShirt").value = "";
   ["eAccept","eConsent"].forEach(function(id){
@@ -2676,14 +2799,14 @@ function entValidate(){
               ["eEmgC","Please give an emergency contact number."]];
   for(var i=0;i<need.length;i++){
     var n = el(need[i][0]);
-    if(!(n.value||"").trim()){ n.focus(); return need[i][1]; }
+    if(!(n.value||"").trim()){ dobFocus(n); return need[i][1]; }
   }
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el("eEmail").value.trim())){
     el("eEmail").focus(); return "That email address does not look right.";
   }
   var dob = new Date(el("eDob").value + "T00:00:00");
   if(isNaN(dob.getTime()) || dob > new Date()){
-    el("eDob").focus(); return "That date of birth is not valid.";
+    dobFocus(el("eDob")); return "That date of birth is not valid.";
   }
   return "";
 }
